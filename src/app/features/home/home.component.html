@@ -1,0 +1,121 @@
+<div class="home-page">
+  @if (store.loading()) {
+    <section class="hero-section" aria-busy="true" aria-label="Loading home content">
+      <div class="container">
+        <div class="skeleton hero-skeleton-badge"></div>
+        <div class="skeleton hero-skeleton-title"></div>
+        <div class="skeleton hero-skeleton-subtitle"></div>
+        <div class="skeleton-grid">
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+        </div>
+      </div>
+    </section>
+  } @else if (store.error(); as errorMessage) {
+    <section class="container error-section">
+      <app-error-alert
+        title="Could not load home content"
+        [message]="errorMessage"
+        (retry)="store.load()"
+      />
+    </section>
+  } @else if (store.data(); as home) {
+    <section class="hero-section">
+      <div class="container hero-inner">
+        <span class="hero-eyebrow">AI Assistant Platform</span>
+        <h1 class="hero-title">{{ home.title }}</h1>
+        <p class="hero-tagline">{{ home.tagline }}</p>
+
+        <div class="hero-actions">
+          @if (authStore.isAuthenticated()) {
+            <a routerLink="/chat" class="btn btn-primary">Open Chat</a>
+            <a routerLink="/dashboard" class="btn btn-secondary">Go to Dashboard</a>
+          } @else {
+            <a routerLink="/login" class="btn btn-primary">Log in to get started</a>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="container stats-section" aria-label="Platform statistics">
+      <ul class="stats-grid" role="list">
+        @for (stat of home.stats; track stat.label) {
+          <li class="card stat-card">
+            <span class="stat-value">{{ stat.value }}</span>
+            <span class="stat-label">{{ stat.label }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="container content-section">
+      <div class="section-header">
+        <h2>Why teams use Aria</h2>
+        <p class="section-subtitle">Built for speed, reliability, and effortless conversations.</p>
+      </div>
+
+      <ul class="features-grid" role="list">
+        @for (feature of home.features; track feature.id) {
+          <li class="card feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              @switch (feature.icon) {
+                @case ('bolt') {
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                  </svg>
+                }
+                @case ('clock') {
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                }
+                @case ('lock') {
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                }
+                @default {
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                    <line x1="8" y1="21" x2="16" y2="21" />
+                    <line x1="12" y1="17" x2="12" y2="21" />
+                  </svg>
+                }
+              }
+            </div>
+            <h3 class="feature-title">{{ feature.title }}</h3>
+            <p class="feature-description">{{ feature.description }}</p>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="container content-section announcements-section">
+      <div class="section-header">
+        <h2>Latest announcements</h2>
+        <p class="section-subtitle">Product updates and upcoming maintenance windows.</p>
+      </div>
+
+      @if (home.announcements.length === 0) {
+        <div class="card">
+          <app-empty-state title="No announcements yet" description="Check back later for product updates." />
+        </div>
+      } @else {
+        <ul class="announcements-list card" role="list">
+          @for (item of home.announcements; track item.id) {
+            <li class="announcement-item">
+              <span class="announcement-dot" aria-hidden="true"></span>
+              <span class="announcement-title">{{ item.title }}</span>
+              <time class="announcement-date" [attr.datetime]="item.date">
+                {{ item.date | date: 'mediumDate' }}
+              </time>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</div>
