@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ChatApiService } from '../../core/api/chat-api.service';
 import { AUTH_USERNAME_KEY, AuthStore } from '../../core/auth/auth.store';
@@ -74,5 +74,38 @@ describe('ChatStore', () => {
     expect(msgs[0].content).toBe('Test retry');
     expect(msgs[1].content).toBe('Recovered reply');
     expect(store.sendError()).toBeNull();
+  });
+
+  it('keeps partial text as cut status when streaming fails mid-reply and retries in the same bubble', () => {
+    chatApiMock.streamMessage.mockReturnValueOnce(
+      new Observable((subscriber) => {
+        subscriber.next({ type: 'token', token: 'Here is a partial ' });
+        subscriber.error(new Error('Stream interrupted'));
+      })
+    );
+
+    store.sendMessage('Summarize this');
+
+    const cutMsgs = store.messages();
+    expect(cutMsgs.length).toBe(2);
+    expect(cutMsgs[1].role).toBe('bot');
+    expect(cutMsgs[1].content).toBe('Here is a partial ');
+    expect(cutMsgs[1].status).toBe('cut');
+
+    chatApiMock.streamMessage.mockReturnValueOnce(
+      of(
+        { type: 'token', token: 'Full ' },
+        { type: 'token', token: 'summary.' },
+        { type: 'done', id: 'recovered-bot-1' }
+      )
+    );
+
+    store.retryMessage(cutMsgs[1].id);
+
+    const finalMsgs = store.messages();
+    expect(finalMsgs.length).toBe(2);
+    expect(finalMsgs[1].id).toBe('recovered-bot-1');
+    expect(finalMsgs[1].content).toBe('Full summary.');
+    expect(finalMsgs[1].status).toBeUndefined();
   });
 });

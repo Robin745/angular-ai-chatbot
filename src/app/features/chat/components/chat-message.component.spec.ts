@@ -68,4 +68,24 @@ describe('ChatMessageComponent', () => {
     retryBtn?.click();
     expect(retrySpy).toHaveBeenCalledWith('m-fail');
   });
+
+  it('renders cut-off reply state and disables retry while busy', () => {
+    const fixture = TestBed.createComponent(ChatMessageComponent);
+    const msg: ChatMessage = {
+      id: 'm-cut',
+      role: 'bot',
+      content: 'Here is a quick summary: keep your components',
+      timestamp: '2026-12-15T12:00:15Z',
+      status: 'cut',
+    };
+    fixture.componentRef.setInput('message', msg);
+    fixture.componentRef.setInput('busy', true);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.fail .why')?.textContent?.trim()).toBe('The reply was cut off.');
+    const retryBtn = el.querySelector('.fail button') as HTMLButtonElement | null;
+    expect(retryBtn?.disabled).toBe(true);
+    expect(retryBtn?.classList.contains('line')).toBe(true);
+  });
 });

@@ -40,9 +40,13 @@ export class ChatStore {
     return this.messagesSignal().find((m) => m.id === failedId)?.content ?? null;
   });
 
-  readonly showTypingIndicator = computed(
-    () => this.sendingSignal() && this.streamingMessageIdSignal() === null
-  );
+  readonly showTypingIndicator = computed(() => {
+    if (!this.sendingSignal() || this.streamingMessageIdSignal() !== null) {
+      return false;
+    }
+    // Hide the standalone typing bubble when an existing bot bubble is showing inline retrying dots
+    return !this.messagesSignal().some((m) => m.retrying);
+  });
 
   init(): void {
     const cached = this.loadCachedMessages();
@@ -111,10 +115,14 @@ export class ChatStore {
       return;
     }
 
+    if (target.role === 'bot' && target.status === 'cut') {
+      this.retryCutReply(target);
+      return;
+    }
+
     this.sendErrorSignal.set(null);
     this.failedMessageIdSignal.set(null);
 
-    // Clear failed flag on that user bubble without duplicating it
     this.messagesSignal.update((list) =>
       list.map((msg) =>
         msg.id === messageId
@@ -130,6 +138,63 @@ export class ChatStore {
     const failedId = this.failedMessageIdSignal();
     if (failedId) {
       this.retryMessage(failedId);
+    }
+  }
+
+  private retryCutReply(botMsg: ChatMessage): void {
+    const prompt = botMsg.promptText ?? this.findPrecedingUserPrompt(botMsg.id);
+    if (!prompt) {
+      return;
+    }
+
+    this.sendErrorSignal.set(null);
+    this.sendingSignal.set(true);
+    this.streamingMessageIdSignal.set(null);
+
+    // Clear cut status and show inline "Aria is answering" inside the same bubble
+    this.messagesSignal.update((list) =>
+      list.map((msg) =>
+        msg.id === botMsg.id
+          ? {
+              id: msg.id,
+              role: 'bot',
+              content: '',
+              timestamp: new Date().toISOString(),
+              promptText: prompt,
+              retrying: true,
+            }
+          : msg
+      )
+    );
+
+    if (this.useStreamingSignal()) {
+      this.streamIntoExistingBubble(botMsg.id, prompt);
+    } else {
+      this.chatApi
+        .sendMessage(prompt)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (response) => {
+            this.messagesSignal.update((list) => {
+              const updated = list.map((msg) =>
+                msg.id === botMsg.id
+                  ? {
+                      id: msg.id,
+                      role: 'bot' as const,
+                      content: response.reply,
+                      timestamp: new Date().toISOString(),
+                    }
+                  : msg
+              );
+              this.persistMessages(updated);
+              return updated;
+            });
+            this.sendingSignal.set(false);
+          },
+          error: (err: unknown) => {
+            this.markReplyCut(botMsg.id, prompt, extractErrorMessage(err, 'The reply was cut off.'));
+          },
+        });
     }
   }
 
@@ -184,6 +249,7 @@ export class ChatStore {
                 role: 'bot',
                 content: event.token,
                 timestamp: new Date().toISOString(),
+                promptText: text,
               });
             } else {
               const targetId = activeBotId;
@@ -197,7 +263,9 @@ export class ChatStore {
             const targetId = activeBotId;
             this.messagesSignal.update((list) => {
               const updated = list.map((msg) =>
-                msg.id === targetId ? { ...msg, id: event.id } : msg
+                msg.id === targetId
+                  ? { id: event.id, role: 'bot' as const, content: msg.content, timestamp: msg.timestamp }
+                  : msg
               );
               this.persistMessages(updated);
               return updated;
@@ -205,14 +273,67 @@ export class ChatStore {
           }
         },
         error: (err: unknown) => {
-          if (activeBotId) {
-            const partialId = activeBotId;
-            this.messagesSignal.update((list) => list.filter((msg) => msg.id !== partialId));
-          }
           this.streamingMessageIdSignal.set(null);
-          this.markMessageFailed(
-            userMessageId,
-            extractErrorMessage(err, 'The connection dropped.')
+          if (activeBotId) {
+            // Keep partial text and mark it as cut off so user can retry in the same bubble
+            this.markReplyCut(
+              activeBotId,
+              text,
+              extractErrorMessage(err, 'The reply was cut off.')
+            );
+          } else {
+            this.markMessageFailed(
+              userMessageId,
+              extractErrorMessage(err, 'The connection dropped.')
+            );
+          }
+        },
+        complete: () => {
+          this.persistMessages(this.messagesSignal());
+          this.streamingMessageIdSignal.set(null);
+          this.sendingSignal.set(false);
+        },
+      });
+  }
+
+  private streamIntoExistingBubble(botMessageId: string, prompt: string): void {
+    let receivedAnyToken = false;
+
+    this.chatApi
+      .streamMessage(prompt)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (event) => {
+          if (event.type === 'token') {
+            if (!receivedAnyToken) {
+              receivedAnyToken = true;
+              this.streamingMessageIdSignal.set(botMessageId);
+            }
+            this.messagesSignal.update((list) =>
+              list.map((msg) =>
+                msg.id === botMessageId
+                  ? { ...msg, content: msg.content + event.token, retrying: false }
+                  : msg
+              )
+            );
+          } else if (event.type === 'done') {
+            this.messagesSignal.update((list) => {
+              const updated = list.map((msg) =>
+                msg.id === botMessageId
+                  ? { id: event.id, role: 'bot' as const, content: msg.content, timestamp: msg.timestamp }
+                  : msg
+              );
+              this.persistMessages(updated);
+              return updated;
+            });
+          }
+        },
+        error: (err: unknown) => {
+          this.streamingMessageIdSignal.set(null);
+          this.markReplyCut(
+            botMessageId,
+            prompt,
+            extractErrorMessage(err, 'The reply was cut off.')
           );
         },
         complete: () => {
@@ -234,6 +355,29 @@ export class ChatStore {
           : msg
       )
     );
+  }
+
+  private markReplyCut(botMessageId: string, prompt: string, reason: string): void {
+    this.sendingSignal.set(false);
+    this.sendErrorSignal.set(reason);
+    this.messagesSignal.update((list) =>
+      list.map((msg) =>
+        msg.id === botMessageId
+          ? { ...msg, status: 'cut' as const, promptText: prompt, retrying: false }
+          : msg
+      )
+    );
+  }
+
+  private findPrecedingUserPrompt(botMessageId: string): string | null {
+    const list = this.messagesSignal();
+    const index = list.findIndex((m) => m.id === botMessageId);
+    for (let i = index - 1; i >= 0; i--) {
+      if (list[i].role === 'user') {
+        return list[i].content;
+      }
+    }
+    return null;
   }
 
   private appendMessage(message: ChatMessage): void {
@@ -259,7 +403,7 @@ export class ChatStore {
       (value): value is ChatMessage[] =>
         Array.isArray(value) && value.every((item) => isChatMessage(item))
     );
-    return cached ? cached.filter((m) => m.status !== 'failed') : [];
+    return cached ? cached.filter((m) => !m.status) : [];
   }
 
   private persistMessages(messages: ChatMessage[]): void {
@@ -267,7 +411,7 @@ export class ChatStore {
     if (key) {
       this.storage.setJson(
         key,
-        messages.filter((m) => m.status !== 'failed')
+        messages.filter((m) => !m.status && !m.retrying)
       );
     }
   }

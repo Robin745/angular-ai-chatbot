@@ -62,13 +62,17 @@ export interface DashboardResponse {
 
 export type MessageRole = 'user' | 'bot';
 
+export type ChatMessageStatus = 'failed' | 'cut';
+
 export interface ChatMessage {
   readonly id: string;
   readonly role: MessageRole;
   readonly content: string;
   readonly timestamp: string;
-  readonly status?: 'failed';
+  readonly status?: ChatMessageStatus;
   readonly errorReason?: string;
+  readonly promptText?: string;
+  readonly retrying?: boolean;
 }
 
 export interface ChatRequest {

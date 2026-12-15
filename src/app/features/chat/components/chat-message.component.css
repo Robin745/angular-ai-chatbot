@@ -12,6 +12,10 @@
   line-height: 1.5;
 }
 
+.turn p.pretty {
+  text-wrap: pretty;
+}
+
 .say {
   padding: 10px 14px;
   border-radius: var(--radius-l);
@@ -48,10 +52,32 @@
   margin-top: var(--s2);
 }
 
+.turn.you .why {
+  text-align: right;
+}
+
+.turn.aria .fail {
+  justify-content: flex-start;
+}
+
 .turn .fail .why {
   color: var(--error);
   font-size: var(--t-small);
   font-weight: 500;
+}
+
+.typing.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  color: var(--ink-soft);
+  font-size: var(--t-small);
+  padding: 0;
+  background: none;
+}
+
+.typing.inline .hum {
+  color: var(--accent);
 }
 
 .stream-cursor {

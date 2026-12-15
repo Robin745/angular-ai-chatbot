@@ -6,15 +6,43 @@
 >
   <div class="say">
     <span class="vh">{{ message().role === 'user' ? 'You' : 'Aria' }} said:</span>
-    <p>
-      {{ message().content }}@if (streaming()) {<span class="stream-cursor" aria-hidden="true"></span>}
-    </p>
+    @if (message().retrying) {
+      <p>
+        <span class="typing inline" role="status" aria-live="polite">
+          <span class="hum" aria-hidden="true"><i></i><i></i><i></i></span>
+          Aria is answering
+        </span>
+      </p>
+    } @else {
+      <p [class.pretty]="!streaming()">
+        {{ message().content }}@if (streaming()) {<span class="stream-cursor" aria-hidden="true"></span>}
+      </p>
+    }
   </div>
 
   @if (message().status === 'failed') {
     <div class="fail" role="alert">
       <p class="why">Not sent. {{ message().errorReason || 'The connection dropped.' }}</p>
-      <button type="button" class="btn small" (click)="retry.emit(message().id)">Retry</button>
+      <button
+        type="button"
+        class="btn small"
+        [disabled]="busy()"
+        (click)="retry.emit(message().id)"
+      >
+        Retry
+      </button>
+    </div>
+  } @else if (message().status === 'cut') {
+    <div class="fail" role="alert">
+      <p class="why">The reply was cut off.</p>
+      <button
+        type="button"
+        class="btn small line"
+        [disabled]="busy()"
+        (click)="retry.emit(message().id)"
+      >
+        Retry
+      </button>
     </div>
   }
 </article>

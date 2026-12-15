@@ -1,6 +1,6 @@
 <section class="chat-panel" aria-label="Chat with Aria">
   <header class="chat-header">
-    <h2>Chat with Aria</h2>
+    <h2 #chatTitle id="chattitle" tabindex="-1">Chat with Aria</h2>
 
     <div class="chat-header-actions">
       <button
@@ -71,6 +71,7 @@
         <app-chat-message
           [message]="msg"
           [streaming]="store.streamingMessageId() === msg.id"
+          [busy]="store.sending()"
           (retry)="store.retryMessage($event)"
         />
       }

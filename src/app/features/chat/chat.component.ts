@@ -35,6 +35,7 @@ export class ChatComponent implements OnInit {
   readonly closeChat = output<void>();
 
   private readonly messageList = viewChild<ElementRef<HTMLDivElement>>('messageList');
+  private readonly chatTitle = viewChild<ElementRef<HTMLHeadingElement>>('chatTitle');
   private readonly composer = viewChild(ChatComposerComponent);
 
   protected readonly showLatestButton = signal(false);
@@ -76,7 +77,7 @@ export class ChatComponent implements OnInit {
 
   ngOnInit(): void {
     this.store.init();
-    this.focusComposerIfDesktop();
+    this.focusInitialTarget();
   }
 
   protected onScroll(): void {
@@ -118,6 +119,16 @@ export class ChatComponent implements OnInit {
     }
     const nearEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     this.showLatestButton.set(!nearEnd);
+  }
+
+  private focusInitialTarget(): void {
+    requestAnimationFrame(() => {
+      if (typeof window !== 'undefined' && window.innerWidth < 700) {
+        this.chatTitle()?.nativeElement.focus({ preventScroll: true });
+      } else {
+        this.composer()?.focus();
+      }
+    });
   }
 
   private focusComposerIfDesktop(): void {

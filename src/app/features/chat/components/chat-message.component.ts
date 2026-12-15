@@ -9,5 +9,6 @@ import { ChatMessage } from '../../../core/models/api.models';
 export class ChatMessageComponent {
   readonly message = input.required<ChatMessage>();
   readonly streaming = input(false);
+  readonly busy = input(false);
   readonly retry = output<string>();
 }
