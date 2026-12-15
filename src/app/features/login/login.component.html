@@ -1,0 +1,113 @@
+<section class="login-page container">
+  <div class="card login-card">
+    <div class="login-header">
+      <h1>Sign in to Aria</h1>
+      <p class="login-subtitle">Access your personalized dashboard and AI chat assistant.</p>
+    </div>
+
+    @if (expiredNotice(); as notice) {
+      <div class="alert alert-warning" role="status">
+        <div class="alert-content">
+          <span class="alert-title">Session expired</span>
+          <span>{{ notice }}</span>
+        </div>
+      </div>
+    }
+
+    @if (error(); as errorMessage) {
+      <app-error-alert title="Sign-in failed" [message]="errorMessage" [showRetry]="false" />
+    }
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="login-form">
+      <div class="form-field">
+        <label for="username" class="field-label">
+          Username <span aria-hidden="true" class="required-mark">*</span>
+        </label>
+        <input
+          #usernameInput
+          id="username"
+          name="username"
+          type="text"
+          formControlName="username"
+          class="text-input"
+          autocomplete="username"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="next"
+          placeholder="candidate-moshiur"
+          required
+          [attr.aria-invalid]="isFieldInvalid('username') ? 'true' : null"
+          aria-describedby="username-hint username-error"
+        />
+        <span id="username-hint" class="field-hint">
+          Use <code>candidate-&lt;yourname&gt;</code> for a private chat history.
+        </span>
+        @if (isFieldInvalid('username')) {
+          <span id="username-error" class="field-error" role="alert">
+            Username is required.
+          </span>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="password" class="field-label">
+          Password <span aria-hidden="true" class="required-mark">*</span>
+        </label>
+        <div class="password-wrapper">
+          <input
+            #passwordInput
+            id="password"
+            name="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            class="text-input password-input"
+            autocomplete="current-password"
+            enterkeyhint="done"
+            placeholder="Enter your password"
+            required
+            [attr.aria-invalid]="isFieldInvalid('password') ? 'true' : null"
+            aria-describedby="password-error"
+          />
+          <button
+            type="button"
+            class="password-toggle"
+            [attr.aria-pressed]="showPassword()"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            (click)="togglePasswordVisibility()"
+          >
+            {{ showPassword() ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+        @if (isFieldInvalid('password')) {
+          <span id="password-error" class="field-error" role="alert">
+            Password is required.
+          </span>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary submit-btn" [disabled]="submitting()">
+        @if (submitting()) {
+          <span class="spinner" aria-hidden="true"></span>
+          Signing in...
+        } @else {
+          Sign in
+        }
+      </button>
+    </form>
+
+    <div class="demo-box">
+      <div class="demo-info">
+        <span class="demo-label">Demo credentials</span>
+        <span class="demo-creds"><code>candidate-moshiur</code> / <code>password123</code></span>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="fillDemoCredentials()">
+        Fill demo
+      </button>
+    </div>
+
+    <p class="back-link-row">
+      <a routerLink="/">Back to public home</a>
+    </p>
+  </div>
+</section>

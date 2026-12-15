@@ -1,0 +1,102 @@
+import { Component, DestroyRef, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AuthStore } from '../../core/auth/auth.store';
+import { extractErrorMessage } from '../../core/utils/error.util';
+import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert.component';
+
+@Component({
+  selector: 'app-login',
+  imports: [ReactiveFormsModule, RouterLink, ErrorAlertComponent],
+  templateUrl: './login.component.html',
+  styleUrl: './login.component.css',
+})
+export class LoginComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly authStore = inject(AuthStore);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly usernameInput = viewChild<ElementRef<HTMLInputElement>>('usernameInput');
+  private readonly passwordInput = viewChild<ElementRef<HTMLInputElement>>('passwordInput');
+
+  protected readonly submitting = signal(false);
+  protected readonly showPassword = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly expiredNotice = signal<string | null>(null);
+
+  protected readonly form = this.fb.nonNullable.group({
+    username: ['', [Validators.required]],
+    password: ['', [Validators.required]],
+  });
+
+  private returnUrl = '/dashboard';
+
+  ngOnInit(): void {
+    const queryParams = this.route.snapshot.queryParamMap;
+    const requestedReturn = queryParams.get('returnUrl');
+    if (requestedReturn && requestedReturn.startsWith('/') && requestedReturn !== '/login') {
+      this.returnUrl = requestedReturn;
+    }
+
+    const reason = queryParams.get('reason');
+    const storeNotice = this.authStore.sessionNotice();
+    if (storeNotice) {
+      this.expiredNotice.set(storeNotice);
+    } else if (reason === 'expired') {
+      this.expiredNotice.set('Your session has expired. Please sign in again to continue.');
+    }
+  }
+
+  protected togglePasswordVisibility(): void {
+    this.showPassword.update((visible) => !visible);
+  }
+
+  protected fillDemoCredentials(): void {
+    this.form.patchValue({
+      username: 'candidate-moshiur',
+      password: 'password123',
+    });
+    this.form.markAllAsTouched();
+    this.error.set(null);
+  }
+
+  protected isFieldInvalid(field: 'username' | 'password'): boolean {
+    const control = this.form.controls[field];
+    return control.invalid && control.touched;
+  }
+
+  protected onSubmit(): void {
+    this.error.set(null);
+
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      if (this.form.controls.username.invalid) {
+        this.usernameInput()?.nativeElement.focus();
+      } else if (this.form.controls.password.invalid) {
+        this.passwordInput()?.nativeElement.focus();
+      }
+      return;
+    }
+
+    this.submitting.set(true);
+    const { username, password } = this.form.getRawValue();
+
+    this.authStore
+      .login({ username, password })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.submitting.set(false);
+          this.expiredNotice.set(null);
+          void this.router.navigateByUrl(this.returnUrl);
+        },
+        error: (err: unknown) => {
+          this.submitting.set(false);
+          this.error.set(extractErrorMessage(err, 'Invalid username or password.'));
+        },
+      });
+  }
+}
