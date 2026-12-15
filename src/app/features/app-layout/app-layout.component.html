@@ -29,20 +29,8 @@
         </div>
       </header>
 
-      <app-dashboard />
+      <app-dashboard [chatOpen]="chatOpen()" (openChat)="openChat()" />
     </div>
-
-    @if (!chatOpen()) {
-      <button
-        type="button"
-        class="btn launch-btn"
-        aria-expanded="false"
-        aria-controls="chat-drawer"
-        (click)="openChat()"
-      >
-        Ask Aria
-      </button>
-    }
   </div>
 
   @if (chatOpen()) {

@@ -44,7 +44,7 @@ export class AuthStore {
   logout(): void {
     this.clearSession();
     this.sessionNoticeSignal.set(null);
-    void this.router.navigate(['/login']);
+    void this.router.navigate(['/']);
   }
 
   handleSessionExpired(returnUrl?: string): void {

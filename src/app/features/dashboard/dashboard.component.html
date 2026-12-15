@@ -1,11 +1,41 @@
 <main id="main-content" class="board" tabindex="-1">
-  @if (store.loading()) {
-    <h1>{{ greetingPrefix() }}, <span class="sk">Candidate</span></h1>
-    <p class="who">
-      <span class="sk">candidate&#64;example.com</span>
-      <span class="role"><span class="sk">Member</span></span>
-    </p>
+  <div class="top">
+    <div>
+      @if (store.loading()) {
+        <h1 #greetHeading tabindex="-1">{{ greetingPrefix() }}, <span class="sk">Candidate</span></h1>
+        <p class="who">
+          <span class="sk">candidate&#64;example.com</span>
+          <span class="role"><span class="sk">Member</span></span>
+        </p>
+      } @else if (store.error()) {
+        <h1 #greetHeading tabindex="-1">{{ greetingPrefix() }}</h1>
+      } @else if (store.data(); as dashboard) {
+        <h1 #greetHeading tabindex="-1">{{ greetingPrefix() }}, {{ dashboard.user.displayName }}</h1>
+        <p class="who">
+          <span>{{ dashboard.user.email }}</span>
+          <span class="role">{{ dashboard.user.role }}</span>
+        </p>
+      }
+    </div>
 
+    @if (showLaunchButton()) {
+      <button
+        #launchBtn
+        type="button"
+        class="btn launch-btn"
+        [attr.aria-expanded]="chatOpen()"
+        aria-controls="chat-drawer"
+        (click)="openChat.emit()"
+      >
+        <svg class="say-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4a2 2 0 0 1-2-2z" />
+        </svg>
+        Ask Aria
+      </button>
+    }
+  </div>
+
+  @if (store.loading()) {
     <div class="board-stack" aria-busy="true" aria-label="Loading dashboard">
       <dl class="stats">
         @for (stat of skeletonStats; track stat.label) {
@@ -30,7 +60,6 @@
       </section>
     </div>
   } @else if (store.error(); as errorMessage) {
-    <h1 class="error-heading">{{ greetingPrefix() }}</h1>
     <div class="board-stack">
       <app-error-alert
         title="Your dashboard didn’t load"
@@ -39,12 +68,6 @@
       />
     </div>
   } @else if (store.data(); as dashboard) {
-    <h1>{{ greetingPrefix() }}, {{ dashboard.user.displayName }}</h1>
-    <p class="who">
-      <span>{{ dashboard.user.email }}</span>
-      <span class="role">{{ dashboard.user.role }}</span>
-    </p>
-
     <div class="board-stack">
       @if (dashboard.stats.length > 0) {
         <dl class="stats">

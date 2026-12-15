@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
@@ -25,6 +25,7 @@ export class AppLayoutComponent {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly authStore = inject(AuthStore);
 
+  private readonly dashboard = viewChild(DashboardComponent);
   protected readonly chatOpen = signal(this.isChatUrl(this.router.url));
 
   constructor() {
@@ -34,7 +35,12 @@ export class AppLayoutComponent {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe((event) => {
-        this.chatOpen.set(this.isChatUrl(event.urlAfterRedirects));
+        const wasChat = this.chatOpen();
+        const nowChat = this.isChatUrl(event.urlAfterRedirects);
+        this.chatOpen.set(nowChat);
+        if (wasChat && !nowChat) {
+          this.dashboard()?.focusLaunch();
+        }
       });
   }
 

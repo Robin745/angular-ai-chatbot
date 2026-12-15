@@ -1,5 +1,15 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, OnInit } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  OnInit,
+  output,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { formatRelativeTime } from '../../core/utils/time.util';
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert.component';
@@ -13,9 +23,15 @@ import { DashboardStore } from './dashboard.store';
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, AfterViewInit {
   protected readonly store = inject(DashboardStore);
   protected readonly formatWhen = formatRelativeTime;
+
+  readonly chatOpen = input(false);
+  readonly openChat = output<void>();
+
+  private readonly greetHeading = viewChild<ElementRef<HTMLHeadingElement>>('greetHeading');
+  private readonly launchBtn = viewChild<ElementRef<HTMLButtonElement>>('launchBtn');
 
   protected readonly greetingPrefix = computed(() => {
     const hour = new Date().getHours();
@@ -26,6 +42,17 @@ export class DashboardComponent implements OnInit {
       return 'Good afternoon';
     }
     return 'Good evening';
+  });
+
+  protected readonly showLaunchButton = computed(() => {
+    if (this.chatOpen()) {
+      return false;
+    }
+    const data = this.store.data();
+    if (!this.store.loading() && !this.store.error() && data && data.recentActivity.length === 0) {
+      return false;
+    }
+    return true;
   });
 
   protected readonly skeletonStats = [
@@ -43,6 +70,25 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.store.load();
+  }
+
+  ngAfterViewInit(): void {
+    if (!this.chatOpen()) {
+      requestAnimationFrame(() => {
+        this.greetHeading()?.nativeElement.focus({ preventScroll: true });
+      });
+    }
+  }
+
+  focusLaunch(): void {
+    requestAnimationFrame(() => {
+      const btn = this.launchBtn()?.nativeElement;
+      if (btn) {
+        btn.focus({ preventScroll: true });
+      } else {
+        this.greetHeading()?.nativeElement.focus({ preventScroll: true });
+      }
+    });
   }
 
   protected isNumeric(value: number | string): value is number {

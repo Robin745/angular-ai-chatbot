@@ -1,16 +1,20 @@
 .board {
   --gutter: max(24px, calc((100cqi - 960px) / 2));
-  padding: var(--s7) var(--gutter) 112px;
+  padding: var(--s7) var(--gutter);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s5);
+  margin-bottom: var(--s5);
 }
 
 .board h1 {
   font-size: 32px;
   letter-spacing: -0.02em;
   margin-bottom: var(--s1);
-}
-
-.board h1.error-heading {
-  margin-bottom: var(--s5);
 }
 
 .board h2 {
@@ -23,7 +27,7 @@
   align-items: center;
   gap: var(--s1) var(--s3);
   color: var(--ink-soft);
-  margin-bottom: var(--s5);
+  margin: 0;
 }
 
 .role {
@@ -39,6 +43,20 @@
 .role:has(.sk) {
   background: none;
   padding: 0;
+}
+
+.launch-btn {
+  flex: none;
+  min-height: 52px;
+}
+
+.say-icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
 }
 
 .board-stack {
@@ -175,5 +193,18 @@
 @media (max-width: 699px) {
   .board {
     --gutter: 20px;
+    padding-bottom: 112px;
+  }
+
+  .launch-btn {
+    position: absolute;
+    z-index: 3;
+    left: 20px;
+    right: 20px;
+    bottom: 20px;
+    box-shadow:
+      0 8px 0 12px var(--page),
+      20px 8px 0 12px var(--page),
+      -20px 8px 0 12px var(--page);
   }
 }
