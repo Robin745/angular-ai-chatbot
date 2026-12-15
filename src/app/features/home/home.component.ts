@@ -1,7 +1,8 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, effect, ElementRef, inject, OnInit, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
 import { niceDate } from '../../core/utils/time.util';
+import { DawnArtComponent } from '../../shared/ui/dawn-art/dawn-art.component';
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert.component';
 import { AriaIconComponent } from '../../shared/ui/icon/aria-icon.component';
 import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
@@ -12,6 +13,7 @@ import { HomeStore } from './home.store';
   selector: 'app-home',
   imports: [
     RouterLink,
+    DawnArtComponent,
     ErrorAlertComponent,
     AriaWordmarkComponent,
     AriaIconComponent,
@@ -25,6 +27,18 @@ export class HomeComponent implements OnInit {
   protected readonly store = inject(HomeStore);
   protected readonly authStore = inject(AuthStore);
   protected readonly formatDate = niceDate;
+
+  private readonly heroHeading = viewChild<ElementRef<HTMLHeadingElement>>('heroHeading');
+
+  constructor() {
+    effect(() => {
+      if (!this.store.loading() && this.store.data()) {
+        requestAnimationFrame(() => {
+          this.heroHeading()?.nativeElement.focus({ preventScroll: true });
+        });
+      }
+    });
+  }
 
   protected readonly skeletonFeatures = [
     { id: 's1', title: 'Instant answers', description: 'Get a reply in seconds, not hours.' },

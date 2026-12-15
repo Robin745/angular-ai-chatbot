@@ -16,6 +16,7 @@
   <main id="main-content" tabindex="-1" [attr.aria-busy]="store.loading()">
     @if (store.loading()) {
       <section class="hero">
+        <app-dawn-art />
         <h1><span class="sk">Meet Aria, your AI assistant</span></h1>
         <p><span class="sk">Ask questions, get answers fast, any time of day.</span></p>
         <a class="btn" [routerLink]="authStore.isAuthenticated() ? '/dashboard' : '/login'">
@@ -70,7 +71,8 @@
       </div>
     } @else if (store.data(); as home) {
       <section class="hero">
-        <h1>{{ home.title }}</h1>
+        <app-dawn-art />
+        <h1 #heroHeading tabindex="-1">{{ home.title }}</h1>
         <p>{{ home.tagline }}</p>
         @if (authStore.isAuthenticated()) {
           <a class="btn" routerLink="/dashboard">Go to Dashboard</a>

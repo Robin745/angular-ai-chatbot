@@ -17,11 +17,14 @@ main {
 .hero {
   background: var(--field);
   color: var(--on-field);
-  padding: 96px var(--gutter);
-  text-align: center;
+  padding: 104px var(--gutter) 136px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
 }
 
 .hero h1 {
+  max-width: 12em;
   font-size: var(--t-hero);
   line-height: 1.1;
   letter-spacing: -0.025em;
@@ -77,6 +80,7 @@ main {
 }
 
 .features p {
+  text-wrap: balance;
   color: var(--ink-soft);
 }
 
@@ -155,8 +159,7 @@ main {
 @media (max-width: 699px) {
   .hero {
     padding-top: var(--s7);
-    padding-bottom: var(--s7);
-    text-align: left;
+    padding-bottom: 132px;
   }
 
   .hero p {
