@@ -25,7 +25,8 @@ The codebase is structured into **4 distinct layers** so business logic, transpo
    - `AuthStore`, `HomeStore`, `DashboardStore`, and `ChatStore` own loading, error, data, optimistic message updates, streaming token assembly, and retry logic.
    - Components never subscribe directly to `HttpClient` or duplicate error-parsing code.
 4. **Presentation Layer (`src/app/shared/ui/` + `src/app/features/`)**
-   - Shared reusable primitives (`ErrorAlertComponent`, `EmptyStateComponent`) avoid duplicated alert/empty-state markup across pages.
+   - Shared reusable primitives (`AriaWordmarkComponent`, `AriaIconComponent`, `DawnArtComponent`, `ErrorAlertComponent`, `ThemeToggleComponent`) keep branding, icons, hero art, and error states consistent across pages.
+   - `AppLayoutComponent` provides the docked split view for Dashboard + Chat on desktop/tablet and a full-screen Chat drawer on mobile.
    - Smart/dumb split in `features/chat/`: `ChatComponent` (container) composes presentational `ChatMessageComponent`, `TypingIndicatorComponent`, and `ChatComposerComponent`.
 
 ---
@@ -33,17 +34,18 @@ The codebase is structured into **4 distinct layers** so business logic, transpo
 ## Features Implemented
 
 ### Core Requirements
-- **Public Home Page (`/`)**: Loads `/api/public/home` without authentication, showing loading skeletons, error/retry banner, stats, features, announcements, and a **Log in** CTA.
-- **Login (`/login`)**: Authenticates via `POST /api/auth/login`, stores the Bearer token, displays expired-session notices, validates on blur/submit with focus routing, and includes a password visibility toggle and demo-credentials helper (`candidate-moshiur` / `password123`).
-- **Route Protection & Navigation**: Functional `authGuard` protects `/dashboard` and `/chat` (preserving `returnUrl`), `guestGuard` guards `/login`, and the responsive header provides navigation + **Log out**.
-- **Protected Dashboard (`/dashboard`)**: Loads `/api/dashboard` with user profile, stats, and recent activity, plus loading skeletons and retry handling.
-- **Chat Window (`/chat`)**: Displays user and bot messages with auto-scroll, typing indicator, error banner with **Retry** (resending without duplicating the user bubble), and `401` session-expiry redirect.
+- **Public Home Page (`/`)**: Loads `/api/public/home` without authentication, showing a left-aligned petrol-teal hero with responsive `DawnArtComponent` SVG artwork, loading skeletons, error/retry banner, stats, features, announcements, and a **Log in** CTA.
+- **Login (`/login`)**: Authenticates via `POST /api/auth/login`, stores the Bearer token, adapts between a 50/50 desktop split layout (with warm tagline panel) and a teal-header card on tablet/mobile, displays expired-session notices and Caps Lock warnings, and includes a password visibility toggle and demo-credentials helper (`candidate-moshiur` / `password123`).
+- **Route Protection & Navigation**: Functional `authGuard` protects `/dashboard` and `/chat` (preserving `returnUrl`), `guestGuard` guards `/login`, and the header provides navigation, light/dark theme toggle, and **Log out**.
+- **Protected Dashboard (`/dashboard`)**: Loads `/api/dashboard` with time-of-day greeting, `Ask Aria` CTA beside the greeting (pinned full-width at the bottom on mobile), user role badge, container-query responsive stats, and relative recent activity timestamps.
+- **Chat Drawer (`/chat`)**: Docked beside the dashboard on desktop/tablet and full-screen on mobile; displays user and bot messages with 30-minute/new-day time dividers, auto-scroll, floating `Latest message` button, typing indicator, inline **Retry** on both failed sends (`'failed'`) and interrupted streams (`'cut'`, restarting inside the same bubble), and `401` session-expiry redirect.
 
 ### Bonus Features
-- **Word-by-Word SSE Streaming**: Consumes `POST /api/chat/stream` via `SseClient` (`fetch()` + `ReadableStream`), with a **Stream replies** switch in the chat header to test both SSE streaming and standard `POST /api/chat`.
+- **Word-by-Word SSE Streaming**: Consumes `POST /api/chat/stream` via `SseClient` (`fetch()` + `ReadableStream`), with a **Stream** switch in the chat header to test both SSE streaming and standard `POST /api/chat`.
 - **Chat History Persistence**: Hydrates immediately from user-scoped `localStorage` cache (`aria_chat_history_<username>`) and syncs with `GET /api/messages`.
-- **Empty Input & Loading Guards**: Disables sending while loading or when the input is empty/whitespace.
-- **Unit Tests (Vitest)**: 10 passing tests across 5 spec files (`authGuard`, `authTokenInterceptor` + `authErrorInterceptor`, `ChatStore` streaming & retry, `ChatMessageComponent`, and `App` shell).
+- **Light & Dark Themes**: Persisted petrol-teal + warm-yellow light and dark themes via `ThemeStore`.
+- **Empty Input & Loading Guards**: Disables sending and retry buttons while Aria is answering or when input is empty/whitespace.
+- **Unit Tests (Vitest)**: 13 passing tests across 5 spec files (`authGuard`, `authTokenInterceptor` + `authErrorInterceptor`, `ChatStore` streaming/cut/retry, `ChatMessageComponent`, and `App` shell).
 - **Accessibility**: Semantic landmarks, skip link, unique route `<title>`s, explicit `<label for>` associations, `aria-live` regions, `:focus-visible` outlines, IME-safe `Enter` to send (`Shift+Enter` for newline), and composer focus return.
 
 ---
