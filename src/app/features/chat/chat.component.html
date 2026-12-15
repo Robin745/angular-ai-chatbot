@@ -1,85 +1,91 @@
-<section class="chat-page container">
-  <div class="chat-shell card">
-    <header class="chat-header">
-      <div class="chat-title-group">
-        <div class="bot-badge" aria-hidden="true">A</div>
-        <div>
-          <h1>Chat with Aria</h1>
-          <p class="chat-subtitle">
-            {{ store.useStreaming() ? 'Live streaming replies (SSE)' : 'Standard request/reply mode' }}
-          </p>
-        </div>
-      </div>
+<section class="chat-panel" aria-label="Chat with Aria">
+  <header class="chat-header">
+    <h2>Chat with Aria</h2>
 
+    <div class="chat-header-actions">
       <button
         type="button"
         role="switch"
-        class="stream-switch"
+        class="stream-pill"
         [attr.aria-checked]="store.useStreaming()"
         [disabled]="store.sending()"
         (click)="store.toggleStreamingMode()"
+        title="Toggle SSE word-by-word streaming"
       >
-        <span>Stream replies</span>
-        <span class="switch-track" [class.is-on]="store.useStreaming()" aria-hidden="true">
-          <span class="switch-thumb"></span>
-        </span>
+        <span class="pill-dot" [class.on]="store.useStreaming()" aria-hidden="true"></span>
+        <span>Stream</span>
       </button>
-    </header>
 
-    <div
-      #messageList
-      class="message-list"
-      role="log"
-      aria-live="polite"
-      aria-relevant="additions text"
-      aria-label="Chat conversation"
-    >
-      @if (store.loadingHistory()) {
-        <div class="history-skeletons" aria-busy="true" aria-label="Loading chat history">
-          <div class="skeleton msg-skeleton bot"></div>
-          <div class="skeleton msg-skeleton user"></div>
-          <div class="skeleton msg-skeleton bot"></div>
-        </div>
-      } @else if (store.historyError(); as histErr) {
+      <button type="button" class="link close-btn" (click)="closeChat.emit()">
+        <svg class="go" viewBox="0 0 10 16" aria-hidden="true">
+          <path d="M8 2 2 8l6 6" />
+        </svg>
+        <span class="wide">Close</span>
+        <span class="slim">Dashboard</span>
+      </button>
+    </div>
+  </header>
+
+  <div
+    #messageList
+    class="chat-log"
+    tabindex="0"
+    role="region"
+    aria-label="Messages"
+    aria-live="polite"
+    [attr.aria-busy]="store.loadingHistory()"
+    (scroll)="onScroll()"
+  >
+    @if (store.loadingHistory()) {
+      <h3 class="day"><time><span class="sk">Today, 12:00 PM</span></time></h3>
+      @for (item of skeletonMessages; track item.id) {
+        <article class="turn-skeleton" [class.you]="item.role === 'user'">
+          <div class="say-skeleton">
+            <p><span class="sk">{{ item.content }}</span></p>
+          </div>
+        </article>
+      }
+    } @else if (store.historyError(); as histErr) {
+      <div class="history-error">
         <app-error-alert
-          title="Could not load chat history"
+          title="Chat history didn’t load"
           [message]="histErr"
           (retry)="store.loadHistory()"
         />
-      } @else if (store.messages().length === 0) {
-        <div class="empty-chat-wrapper">
-          <app-empty-state
-            title="Start a conversation"
-            description="Ask Aria anything using the message box below."
-          />
-        </div>
-      } @else {
-        @for (msg of store.messages(); track msg.id) {
-          <app-chat-message
-            [message]="msg"
-            [streaming]="store.streamingMessageId() === msg.id"
-          />
-        }
-      }
-
-      @if (store.showTypingIndicator()) {
-        <app-typing-indicator />
-      }
-    </div>
-
-    @if (store.sendError(); as err) {
-      <div class="chat-error-bar">
-        <app-error-alert
-          title="Message failed to send"
-          [message]="err"
-          (retry)="store.retryFailedMessage()"
-        />
       </div>
+    } @else if (store.messages().length === 0) {
+      <div class="start">
+        <h3>What do you want to know?</h3>
+        <p>Type a question below, or start with one of these.</p>
+        @for (prompt of starterPrompts; track prompt) {
+          <button type="button" (click)="onStarterPrompt(prompt)">{{ prompt }}</button>
+        }
+      </div>
+    } @else {
+      @for (msg of store.messages(); track msg.id; let idx = $index) {
+        @if (shouldShowDivider(msg.timestamp, idx > 0 ? store.messages()[idx - 1].timestamp : null)) {
+          <h3 class="day">
+            <time [attr.datetime]="msg.timestamp">{{ formatStamp(msg.timestamp) }}</time>
+          </h3>
+        }
+        <app-chat-message
+          [message]="msg"
+          [streaming]="store.streamingMessageId() === msg.id"
+          (retry)="store.retryMessage($event)"
+        />
+      }
     }
 
-    <app-chat-composer
-      [disabled]="store.sending()"
-      (send)="store.sendMessage($event)"
-    />
+    @if (store.showTypingIndicator()) {
+      <app-typing-indicator />
+    }
   </div>
+
+  <app-chat-composer
+    [busy]="store.sending()"
+    [disabled]="store.loadingHistory()"
+    [showLatest]="showLatestButton()"
+    (send)="store.sendMessage($event)"
+    (jumpLatest)="jumpToLatest()"
+  />
 </section>

@@ -67,6 +67,8 @@ export interface ChatMessage {
   readonly role: MessageRole;
   readonly content: string;
   readonly timestamp: string;
+  readonly status?: 'failed';
+  readonly errorReason?: string;
 }
 
 export interface ChatRequest {

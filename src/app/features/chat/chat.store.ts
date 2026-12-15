@@ -22,7 +22,7 @@ export class ChatStore {
   private readonly streamingMessageIdSignal = signal<string | null>(null);
   private readonly useStreamingSignal = signal(true);
   private readonly sendErrorSignal = signal<string | null>(null);
-  private readonly failedMessageSignal = signal<string | null>(null);
+  private readonly failedMessageIdSignal = signal<string | null>(null);
 
   readonly messages = this.messagesSignal.asReadonly();
   readonly loadingHistory = this.loadingHistorySignal.asReadonly();
@@ -31,7 +31,14 @@ export class ChatStore {
   readonly streamingMessageId = this.streamingMessageIdSignal.asReadonly();
   readonly useStreaming = this.useStreamingSignal.asReadonly();
   readonly sendError = this.sendErrorSignal.asReadonly();
-  readonly failedMessage = this.failedMessageSignal.asReadonly();
+
+  readonly failedMessage = computed(() => {
+    const failedId = this.failedMessageIdSignal();
+    if (!failedId) {
+      return null;
+    }
+    return this.messagesSignal().find((m) => m.id === failedId)?.content ?? null;
+  });
 
   readonly showTypingIndicator = computed(
     () => this.sendingSignal() && this.streamingMessageIdSignal() === null
@@ -82,40 +89,62 @@ export class ChatStore {
     }
 
     this.sendErrorSignal.set(null);
-    this.failedMessageSignal.set(null);
+    this.failedMessageIdSignal.set(null);
 
-    this.appendMessage({
+    const userMsg: ChatMessage = {
       id: this.createLocalId('user'),
       role: 'user',
       content: text,
       timestamp: new Date().toISOString(),
-    });
+    };
 
-    this.dispatch(text);
+    this.appendMessage(userMsg);
+    this.dispatch(userMsg.id, text);
+  }
+
+  retryMessage(messageId: string): void {
+    if (this.sendingSignal()) {
+      return;
+    }
+    const target = this.messagesSignal().find((m) => m.id === messageId);
+    if (!target) {
+      return;
+    }
+
+    this.sendErrorSignal.set(null);
+    this.failedMessageIdSignal.set(null);
+
+    // Clear failed flag on that user bubble without duplicating it
+    this.messagesSignal.update((list) =>
+      list.map((msg) =>
+        msg.id === messageId
+          ? { id: msg.id, role: msg.role, content: msg.content, timestamp: new Date().toISOString() }
+          : msg
+      )
+    );
+
+    this.dispatch(messageId, target.content);
   }
 
   retryFailedMessage(): void {
-    const pendingText = this.failedMessageSignal();
-    if (!pendingText || this.sendingSignal()) {
-      return;
+    const failedId = this.failedMessageIdSignal();
+    if (failedId) {
+      this.retryMessage(failedId);
     }
-    this.sendErrorSignal.set(null);
-    this.failedMessageSignal.set(null);
-    this.dispatch(pendingText);
   }
 
-  private dispatch(text: string): void {
+  private dispatch(userMessageId: string, text: string): void {
     this.sendingSignal.set(true);
     this.streamingMessageIdSignal.set(null);
 
     if (this.useStreamingSignal()) {
-      this.sendWithStream(text);
+      this.sendWithStream(userMessageId, text);
     } else {
-      this.sendStandard(text);
+      this.sendStandard(userMessageId, text);
     }
   }
 
-  private sendStandard(text: string): void {
+  private sendStandard(userMessageId: string, text: string): void {
     this.chatApi
       .sendMessage(text)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -130,16 +159,15 @@ export class ChatStore {
           this.sendingSignal.set(false);
         },
         error: (err: unknown) => {
-          this.sendingSignal.set(false);
-          this.failedMessageSignal.set(text);
-          this.sendErrorSignal.set(
-            extractErrorMessage(err, 'Failed to get a reply. Please retry.')
+          this.markMessageFailed(
+            userMessageId,
+            extractErrorMessage(err, 'The connection dropped.')
           );
         },
       });
   }
 
-  private sendWithStream(text: string): void {
+  private sendWithStream(userMessageId: string, text: string): void {
     let activeBotId: string | null = null;
 
     this.chatApi
@@ -182,10 +210,9 @@ export class ChatStore {
             this.messagesSignal.update((list) => list.filter((msg) => msg.id !== partialId));
           }
           this.streamingMessageIdSignal.set(null);
-          this.sendingSignal.set(false);
-          this.failedMessageSignal.set(text);
-          this.sendErrorSignal.set(
-            extractErrorMessage(err, 'Streaming reply failed. Please retry.')
+          this.markMessageFailed(
+            userMessageId,
+            extractErrorMessage(err, 'The connection dropped.')
           );
         },
         complete: () => {
@@ -194,6 +221,19 @@ export class ChatStore {
           this.sendingSignal.set(false);
         },
       });
+  }
+
+  private markMessageFailed(userMessageId: string, reason: string): void {
+    this.sendingSignal.set(false);
+    this.failedMessageIdSignal.set(userMessageId);
+    this.sendErrorSignal.set(reason);
+    this.messagesSignal.update((list) =>
+      list.map((msg) =>
+        msg.id === userMessageId
+          ? { ...msg, status: 'failed' as const, errorReason: reason }
+          : msg
+      )
+    );
   }
 
   private appendMessage(message: ChatMessage): void {
@@ -219,13 +259,16 @@ export class ChatStore {
       (value): value is ChatMessage[] =>
         Array.isArray(value) && value.every((item) => isChatMessage(item))
     );
-    return cached ?? [];
+    return cached ? cached.filter((m) => m.status !== 'failed') : [];
   }
 
   private persistMessages(messages: ChatMessage[]): void {
     const key = this.getCacheKey();
     if (key) {
-      this.storage.setJson(key, messages);
+      this.storage.setJson(
+        key,
+        messages.filter((m) => m.status !== 'failed')
+      );
     }
   }
 

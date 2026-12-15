@@ -1,38 +1,62 @@
+.dock {
+  flex: none;
+  position: relative;
+  border-top: 1px solid var(--rule);
+  padding: var(--s3) 20px var(--s4);
+  background: var(--surface);
+}
+
+.latest-btn {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow:
+    inset 0 0 0 1px var(--field-border),
+    0 3px 10px var(--shadow);
+}
+
+.latest-btn:hover {
+  background: var(--tint);
+}
+
 .composer {
   display: flex;
   align-items: flex-end;
-  gap: 0.75rem;
-  padding: 0.875rem 1.25rem;
-  border-block-start: 1px solid var(--color-border);
-  background: var(--color-surface);
+  gap: var(--s2);
 }
 
-.composer-input {
+.composer textarea {
   flex: 1;
-  min-block-size: 3rem;
-  max-block-size: 8.5rem;
-  padding: 0.7rem 0.875rem;
-  font-size: max(1rem, 1em);
-  line-height: 1.45;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  resize: vertical;
+  resize: none;
+  min-height: 48px;
+  max-height: 148px;
+  padding: 11px var(--s3);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 16px;
+  line-height: 1.5;
+  display: block;
 }
 
-.composer-input:disabled {
-  background: var(--color-surface-subtle);
+.composer textarea::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
 }
 
-.send-btn {
-  min-block-size: 3rem;
-  padding-inline: 1.25rem;
-  flex-shrink: 0;
+.hint {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  margin-top: var(--s2);
 }
 
-@media (max-width: 640px) {
-  .composer {
-    padding: 0.75rem;
+@media (max-width: 699px) {
+  .hint:not(.busy) {
+    display: none;
   }
 }

@@ -1,5 +1,14 @@
-import { Component, effect, ElementRef, inject, OnInit, viewChild } from '@angular/core';
-import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
+import {
+  Component,
+  effect,
+  ElementRef,
+  inject,
+  OnInit,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { formatTimeStamp, shouldShowTimeDivider } from '../../core/utils/time.util';
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert.component';
 import { ChatStore } from './chat.store';
 import { ChatComposerComponent } from './components/chat-composer.component';
@@ -13,17 +22,41 @@ import { TypingIndicatorComponent } from './components/typing-indicator.componen
     TypingIndicatorComponent,
     ChatComposerComponent,
     ErrorAlertComponent,
-    EmptyStateComponent,
   ],
   providers: [ChatStore],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.css',
+  host: {
+    '(keydown.escape)': 'closeChat.emit()',
+  },
 })
 export class ChatComponent implements OnInit {
   protected readonly store = inject(ChatStore);
+  readonly closeChat = output<void>();
 
   private readonly messageList = viewChild<ElementRef<HTMLDivElement>>('messageList');
   private readonly composer = viewChild(ChatComposerComponent);
+
+  protected readonly showLatestButton = signal(false);
+  protected readonly formatStamp = formatTimeStamp;
+  protected readonly shouldShowDivider = shouldShowTimeDivider;
+
+  protected readonly starterPrompts = [
+    'What can you do?',
+    'Give me a quick summary',
+    'Just say hello',
+  ];
+
+  protected readonly skeletonMessages = [
+    { id: 'sk1', role: 'bot' as const, content: "Hi! I'm your assistant. How can I help today?" },
+    { id: 'sk2', role: 'user' as const, content: 'Hello! Can you tell me what you can do?' },
+    {
+      id: 'sk3',
+      role: 'bot' as const,
+      content: 'I can answer questions, summarize notes, and stream replies word by word.',
+    },
+    { id: 'sk4', role: 'user' as const, content: 'Stream this please' },
+  ];
 
   private wasSending = false;
 
@@ -32,10 +65,10 @@ export class ChatComponent implements OnInit {
       this.store.messages();
       const sending = this.store.sending();
 
-      this.scrollToBottom();
+      this.scrollToBottomIfNearEnd();
 
       if (this.wasSending && !sending && !this.store.sendError()) {
-        this.composer()?.focus();
+        this.focusComposerIfDesktop();
       }
       this.wasSending = sending;
     });
@@ -43,14 +76,53 @@ export class ChatComponent implements OnInit {
 
   ngOnInit(): void {
     this.store.init();
+    this.focusComposerIfDesktop();
   }
 
-  private scrollToBottom(): void {
+  protected onScroll(): void {
+    this.updateLatestButtonVisibility();
+  }
+
+  protected jumpToLatest(): void {
+    const el = this.messageList()?.nativeElement;
+    if (!el) {
+      return;
+    }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ top: el.scrollHeight, behavior: reduced ? 'auto' : 'smooth' });
+    this.showLatestButton.set(false);
+    this.focusComposerIfDesktop();
+  }
+
+  protected onStarterPrompt(prompt: string): void {
+    this.store.sendMessage(prompt);
+    this.focusComposerIfDesktop();
+  }
+
+  private scrollToBottomIfNearEnd(): void {
     requestAnimationFrame(() => {
-      const container = this.messageList()?.nativeElement;
-      if (container) {
-        container.scrollTop = container.scrollHeight;
+      const el = this.messageList()?.nativeElement;
+      if (!el) {
+        return;
       }
+      el.scrollTop = el.scrollHeight;
+      this.updateLatestButtonVisibility();
     });
+  }
+
+  private updateLatestButtonVisibility(): void {
+    const el = this.messageList()?.nativeElement;
+    if (!el || this.store.messages().length === 0) {
+      this.showLatestButton.set(false);
+      return;
+    }
+    const nearEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    this.showLatestButton.set(!nearEnd);
+  }
+
+  private focusComposerIfDesktop(): void {
+    if (typeof window !== 'undefined' && window.innerWidth >= 700) {
+      this.composer()?.focus();
+    }
   }
 }

@@ -1,21 +1,20 @@
 <article
-  class="message-row"
-  [class.is-user]="message().role === 'user'"
-  [class.is-bot]="message().role === 'bot'"
-  [attr.aria-label]="message().role === 'user' ? 'Your message' : 'Aria reply'"
+  class="turn"
+  [class.you]="message().role === 'user'"
+  [class.aria]="message().role === 'bot'"
+  [class.failed]="message().status === 'failed'"
 >
-  <div class="avatar" aria-hidden="true">
-    {{ message().role === 'user' ? 'You' : 'A' }}
+  <div class="say">
+    <span class="vh">{{ message().role === 'user' ? 'You' : 'Aria' }} said:</span>
+    <p>
+      {{ message().content }}@if (streaming()) {<span class="stream-cursor" aria-hidden="true"></span>}
+    </p>
   </div>
 
-  <div class="bubble-wrapper">
-    <div class="bubble">
-      <p class="message-text">
-        {{ message().content }}@if (streaming()) {<span class="stream-cursor" aria-hidden="true"></span>}
-      </p>
+  @if (message().status === 'failed') {
+    <div class="fail" role="alert">
+      <p class="why">Not sent. {{ message().errorReason || 'The connection dropped.' }}</p>
+      <button type="button" class="btn small" (click)="retry.emit(message().id)">Retry</button>
     </div>
-    <time class="timestamp" [attr.datetime]="message().timestamp">
-      {{ message().timestamp | date: 'shortTime' }}
-    </time>
-  </div>
+  }
 </article>
