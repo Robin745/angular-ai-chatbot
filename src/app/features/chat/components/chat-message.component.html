@@ -1,0 +1,21 @@
+<article
+  class="message-row"
+  [class.is-user]="message().role === 'user'"
+  [class.is-bot]="message().role === 'bot'"
+  [attr.aria-label]="message().role === 'user' ? 'Your message' : 'Aria reply'"
+>
+  <div class="avatar" aria-hidden="true">
+    {{ message().role === 'user' ? 'You' : 'A' }}
+  </div>
+
+  <div class="bubble-wrapper">
+    <div class="bubble">
+      <p class="message-text">
+        {{ message().content }}@if (streaming()) {<span class="stream-cursor" aria-hidden="true"></span>}
+      </p>
+    </div>
+    <time class="timestamp" [attr.datetime]="message().timestamp">
+      {{ message().timestamp | date: 'shortTime' }}
+    </time>
+  </div>
+</article>

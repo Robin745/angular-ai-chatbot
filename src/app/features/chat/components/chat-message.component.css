@@ -1,0 +1,97 @@
+.message-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.625rem;
+  max-inline-size: 100%;
+}
+
+.message-row.is-user {
+  flex-direction: row-reverse;
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.is-bot .avatar {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary-border);
+}
+
+.is-user .avatar {
+  background: #e2e8f0;
+  color: var(--color-text);
+  font-size: 0.6875rem;
+}
+
+.bubble-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-inline-size: min(36rem, 80%);
+}
+
+.is-user .bubble-wrapper {
+  align-items: flex-end;
+}
+
+.is-bot .bubble-wrapper {
+  align-items: flex-start;
+}
+
+.bubble {
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.is-bot .bubble {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-end-start-radius: 0.25rem;
+}
+
+.is-user .bubble {
+  background: var(--color-primary);
+  color: #ffffff;
+  border-end-end-radius: 0.25rem;
+}
+
+.message-text {
+  margin: 0;
+}
+
+.timestamp {
+  font-size: 0.75rem;
+  color: var(--color-text-subtle);
+  padding-inline: 0.25rem;
+}
+
+.stream-cursor {
+  display: inline-block;
+  inline-size: 0.45rem;
+  block-size: 1em;
+  margin-inline-start: 0.15rem;
+  vertical-align: -0.15em;
+  background: var(--color-primary);
+  border-radius: 1px;
+  animation: blink 0.9s steps(2, start) infinite;
+}
+
+@keyframes blink {
+  to {
+    opacity: 0;
+  }
+}

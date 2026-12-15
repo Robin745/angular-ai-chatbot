@@ -1,0 +1,29 @@
+<form class="composer" (ngSubmit)="onSubmit()">
+  <label for="chat-input" class="visually-hidden">Type your message</label>
+  <textarea
+    #composerInput
+    id="chat-input"
+    name="message"
+    rows="1"
+    class="composer-input"
+    placeholder="Ask Aria a question... (Enter to send, Shift+Enter for new line)"
+    [ngModel]="draft()"
+    (ngModelChange)="onDraftChange($event)"
+    (keydown)="onKeydown($event)"
+    [disabled]="disabled()"
+    enterkeyhint="send"
+  ></textarea>
+
+  <button
+    type="submit"
+    class="btn btn-primary send-btn"
+    [disabled]="!canSend()"
+    aria-label="Send message"
+  >
+    <span>Send</span>
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="22" y1="2" x2="11" y2="13" />
+      <polygon points="22 2 15 22 11 13 2 9 22 2" />
+    </svg>
+  </button>
+</form>

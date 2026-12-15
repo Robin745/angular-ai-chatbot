@@ -1,0 +1,38 @@
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  padding: 0.875rem 1.25rem;
+  border-block-start: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.composer-input {
+  flex: 1;
+  min-block-size: 3rem;
+  max-block-size: 8.5rem;
+  padding: 0.7rem 0.875rem;
+  font-size: max(1rem, 1em);
+  line-height: 1.45;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  resize: vertical;
+}
+
+.composer-input:disabled {
+  background: var(--color-surface-subtle);
+}
+
+.send-btn {
+  min-block-size: 3rem;
+  padding-inline: 1.25rem;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .composer {
+    padding: 0.75rem;
+  }
+}
