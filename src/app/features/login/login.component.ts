@@ -4,11 +4,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
 import { extractErrorMessage } from '../../core/utils/error.util';
-import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert.component';
+import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
+import { AriaWordmarkComponent } from '../../shared/ui/wordmark/aria-wordmark.component';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, ErrorAlertComponent],
+  imports: [ReactiveFormsModule, RouterLink, AriaWordmarkComponent, ThemeToggleComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
 })
@@ -46,12 +47,13 @@ export class LoginComponent implements OnInit {
     if (storeNotice) {
       this.expiredNotice.set(storeNotice);
     } else if (reason === 'expired') {
-      this.expiredNotice.set('Your session has expired. Please sign in again to continue.');
+      this.expiredNotice.set('Log in again to pick up where you left off.');
     }
   }
 
   protected togglePasswordVisibility(): void {
     this.showPassword.update((visible) => !visible);
+    this.passwordInput()?.nativeElement.focus();
   }
 
   protected fillDemoCredentials(): void {
@@ -59,7 +61,6 @@ export class LoginComponent implements OnInit {
       username: 'candidate-moshiur',
       password: 'password123',
     });
-    this.form.markAllAsTouched();
     this.error.set(null);
   }
 
@@ -68,7 +69,16 @@ export class LoginComponent implements OnInit {
     return control.invalid && control.touched;
   }
 
+  protected onFieldInput(): void {
+    if (this.error()) {
+      this.error.set(null);
+    }
+  }
+
   protected onSubmit(): void {
+    if (this.submitting()) {
+      return;
+    }
     this.error.set(null);
 
     if (this.form.invalid) {
@@ -95,7 +105,10 @@ export class LoginComponent implements OnInit {
         },
         error: (err: unknown) => {
           this.submitting.set(false);
-          this.error.set(extractErrorMessage(err, 'Invalid username or password.'));
+          this.error.set(
+            extractErrorMessage(err, 'Check your username and enter your password again.')
+          );
+          this.passwordInput()?.nativeElement.focus();
         },
       });
   }
