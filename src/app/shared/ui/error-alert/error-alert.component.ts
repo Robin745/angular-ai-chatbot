@@ -3,13 +3,13 @@ import { Component, input, output } from '@angular/core';
 @Component({
   selector: 'app-error-alert',
   template: `
-    <div class="alert alert-error" role="alert">
-      <div class="alert-content">
-        <span class="alert-title">{{ title() }}</span>
-        <span>{{ message() }}</span>
+    <div class="trouble" role="alert">
+      <div>
+        <h2>{{ title() }}</h2>
+        <p>{{ message() }}</p>
       </div>
       @if (showRetry()) {
-        <button type="button" class="btn btn-secondary btn-sm" (click)="retry.emit()">
+        <button type="button" class="btn small" (click)="retry.emit()">
           {{ retryLabel() }}
         </button>
       }
