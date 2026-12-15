@@ -1,14 +1,22 @@
-import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
-import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
+import { niceDate } from '../../core/utils/time.util';
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert.component';
+import { AriaIconComponent } from '../../shared/ui/icon/aria-icon.component';
+import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
+import { AriaWordmarkComponent } from '../../shared/ui/wordmark/aria-wordmark.component';
 import { HomeStore } from './home.store';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, DatePipe, ErrorAlertComponent, EmptyStateComponent],
+  imports: [
+    RouterLink,
+    ErrorAlertComponent,
+    AriaWordmarkComponent,
+    AriaIconComponent,
+    ThemeToggleComponent,
+  ],
   providers: [HomeStore],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
@@ -16,6 +24,26 @@ import { HomeStore } from './home.store';
 export class HomeComponent implements OnInit {
   protected readonly store = inject(HomeStore);
   protected readonly authStore = inject(AuthStore);
+  protected readonly formatDate = niceDate;
+
+  protected readonly skeletonFeatures = [
+    { id: 's1', title: 'Instant answers', description: 'Get a reply in seconds, not hours.' },
+    { id: 's2', title: 'Always available', description: 'Aria never sleeps and never gets tired.' },
+    { id: 's3', title: 'Private by design', description: 'Your conversations stay yours.' },
+    { id: 's4', title: 'Works everywhere', description: 'Use it on your phone, tablet or desktop.' },
+  ];
+
+  protected readonly skeletonStats = [
+    { label: 'Happy users', value: '12,400+' },
+    { label: 'Messages answered', value: '3.2M' },
+    { label: 'Avg. response time', value: '1.8s' },
+  ];
+
+  protected readonly skeletonAnnouncements = [
+    { id: 'sa1', title: 'Streaming replies are now live', date: 'Dec 1, 2026' },
+    { id: 'sa2', title: 'New mobile layout', date: 'Nov 18, 2026' },
+    { id: 'sa3', title: 'Scheduled maintenance on Dec 20', date: 'Nov 5, 2026' },
+  ];
 
   ngOnInit(): void {
     this.store.load();
