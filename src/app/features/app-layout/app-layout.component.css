@@ -1,0 +1,84 @@
+.app-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  position: relative;
+}
+
+.app-screen.docked {
+  grid-template-columns: minmax(0, 1fr) clamp(370px, 30vw, 420px);
+}
+
+.main-pane {
+  position: relative;
+  container: main / inline-size;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--page);
+}
+
+.main-scroll {
+  height: 100%;
+  overflow: hidden auto;
+}
+
+.main-bar {
+  --gutter: max(24px, calc((100cqi - 960px) / 2));
+}
+
+.wordmark-link {
+  text-decoration: none;
+  display: inline-flex;
+}
+
+.main-bar nav {
+  display: flex;
+  gap: var(--s5);
+}
+
+.main-bar .link[aria-current] {
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.launch-btn {
+  position: absolute;
+  right: var(--s5);
+  bottom: var(--s5);
+  min-height: 52px;
+  z-index: 3;
+  box-shadow: 0 4px 14px var(--shadow);
+}
+
+@container main (max-width: 560px) {
+  .main-bar {
+    gap: var(--s4);
+  }
+
+  .main-bar nav {
+    gap: var(--s4);
+  }
+}
+
+@media (max-width: 699px) {
+  .app-screen.docked {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .main-bar {
+    --gutter: 20px;
+  }
+
+  .launch-btn {
+    left: 20px;
+    right: 20px;
+    bottom: 20px;
+    box-shadow:
+      0 8px 0 12px var(--page),
+      20px 8px 0 12px var(--page),
+      -20px 8px 0 12px var(--page);
+  }
+}

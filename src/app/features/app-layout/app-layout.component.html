@@ -1,0 +1,51 @@
+<div class="app-screen" [class.docked]="chatOpen()">
+  <div class="main-pane">
+    <div class="main-scroll">
+      <header class="bar main-bar">
+        <a class="wordmark-link" routerLink="/dashboard" aria-label="Aria dashboard">
+          <app-aria-wordmark />
+        </a>
+
+        <nav aria-label="Main">
+          <a
+            class="link"
+            routerLink="/dashboard"
+            [attr.aria-current]="!chatOpen() ? 'page' : null"
+          >
+            Dashboard
+          </a>
+          <a
+            class="link"
+            routerLink="/chat"
+            [attr.aria-current]="chatOpen() ? 'page' : null"
+          >
+            Chat
+          </a>
+        </nav>
+
+        <div class="bar-end">
+          <app-theme-toggle />
+          <button type="button" class="link" (click)="onLogout()">Log out</button>
+        </div>
+      </header>
+
+      <app-dashboard />
+    </div>
+
+    @if (!chatOpen()) {
+      <button
+        type="button"
+        class="btn launch-btn"
+        aria-expanded="false"
+        aria-controls="chat-drawer"
+        (click)="openChat()"
+      >
+        Ask Aria
+      </button>
+    }
+  </div>
+
+  @if (chatOpen()) {
+    <app-chat id="chat-drawer" (closeChat)="closeChat()" />
+  }
+</div>
