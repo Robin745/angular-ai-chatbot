@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { ChatMessage } from '../../../core/models/api.models';
 import { ChatMessageComponent } from './chat-message.component';
 
@@ -9,7 +10,7 @@ describe('ChatMessageComponent', () => {
     }).compileComponents();
   });
 
-  it('renders user message with user role styling', () => {
+  it('renders user message with .you bubble styling', () => {
     const fixture = TestBed.createComponent(ChatMessageComponent);
     const msg: ChatMessage = {
       id: 'm1',
@@ -21,8 +22,8 @@ describe('ChatMessageComponent', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.message-row')?.classList.contains('is-user')).toBe(true);
-    expect(el.querySelector('.message-text')?.textContent?.trim()).toBe('Hello Aria!');
+    expect(el.querySelector('.turn')?.classList.contains('you')).toBe(true);
+    expect(el.querySelector('.say p')?.textContent?.trim()).toBe('Hello Aria!');
     expect(el.querySelector('.stream-cursor')).toBeNull();
   });
 
@@ -39,7 +40,32 @@ describe('ChatMessageComponent', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.message-row')?.classList.contains('is-bot')).toBe(true);
+    expect(el.querySelector('.turn')?.classList.contains('aria')).toBe(true);
     expect(el.querySelector('.stream-cursor')).not.toBeNull();
+  });
+
+  it('renders inline retry control when a user message fails and emits its id', () => {
+    const fixture = TestBed.createComponent(ChatMessageComponent);
+    const retrySpy = vi.fn();
+    fixture.componentInstance.retry.subscribe(retrySpy);
+
+    const msg: ChatMessage = {
+      id: 'm-fail',
+      role: 'user',
+      content: 'Stream this please',
+      timestamp: '2026-12-15T12:00:10Z',
+      status: 'failed',
+      errorReason: 'The connection dropped.',
+    };
+    fixture.componentRef.setInput('message', msg);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.turn')?.classList.contains('failed')).toBe(true);
+    const retryBtn = el.querySelector('.fail button') as HTMLButtonElement | null;
+    expect(retryBtn?.textContent?.trim()).toBe('Retry');
+
+    retryBtn?.click();
+    expect(retrySpy).toHaveBeenCalledWith('m-fail');
   });
 });

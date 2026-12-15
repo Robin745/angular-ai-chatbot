@@ -12,13 +12,13 @@ describe('App', () => {
     }).compileComponents();
   });
 
-  it('should create the app shell with brand navigation and skip link', async () => {
+  it('should create the root shell with skip link and apply theme', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     await fixture.whenStable();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.brand-name')?.textContent?.trim()).toBe('Aria');
     expect(el.querySelector('a.skip-link')?.textContent).toContain('Skip to main content');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
   });
 });
