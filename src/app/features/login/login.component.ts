@@ -1,4 +1,13 @@
-import { Component, DestroyRef, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -13,7 +22,7 @@ import { AriaWordmarkComponent } from '../../shared/ui/wordmark/aria-wordmark.co
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent implements OnInit, AfterViewInit {
   private readonly fb = inject(FormBuilder);
   private readonly authStore = inject(AuthStore);
   private readonly router = inject(Router);
@@ -25,6 +34,7 @@ export class LoginComponent implements OnInit {
 
   protected readonly submitting = signal(false);
   protected readonly showPassword = signal(false);
+  protected readonly capsLockOn = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly expiredNotice = signal<string | null>(null);
 
@@ -47,13 +57,31 @@ export class LoginComponent implements OnInit {
     if (storeNotice) {
       this.expiredNotice.set(storeNotice);
     } else if (reason === 'expired') {
-      this.expiredNotice.set('Log in again to pick up where you left off.');
+      this.expiredNotice.set('Enter your password to pick up where you left off.');
     }
+  }
+
+  ngAfterViewInit(): void {
+    requestAnimationFrame(() => {
+      if (this.expiredNotice() && this.form.controls.username.value.trim().length > 0) {
+        this.passwordInput()?.nativeElement.focus({ preventScroll: true });
+      } else {
+        this.usernameInput()?.nativeElement.focus({ preventScroll: true });
+      }
+    });
   }
 
   protected togglePasswordVisibility(): void {
     this.showPassword.update((visible) => !visible);
     this.passwordInput()?.nativeElement.focus();
+  }
+
+  protected onPasswordKeyEvent(event: KeyboardEvent): void {
+    this.capsLockOn.set(Boolean(event.getModifierState?.('CapsLock')));
+  }
+
+  protected onPasswordBlur(): void {
+    this.capsLockOn.set(false);
   }
 
   protected fillDemoCredentials(): void {
@@ -108,7 +136,7 @@ export class LoginComponent implements OnInit {
           this.error.set(
             extractErrorMessage(err, 'Check your username and enter your password again.')
           );
-          this.passwordInput()?.nativeElement.focus();
+          this.passwordInput()?.nativeElement.focus({ preventScroll: true });
         },
       });
   }

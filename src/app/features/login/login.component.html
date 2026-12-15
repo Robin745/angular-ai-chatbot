@@ -5,96 +5,112 @@
     </a>
     <div class="bar-end">
       <app-theme-toggle />
+      <a class="link" routerLink="/">
+        <svg class="go" viewBox="0 0 10 16" aria-hidden="true">
+          <path d="M8 2 2 8l6 6" />
+        </svg>
+        Back to home
+      </a>
     </div>
   </header>
 
-  <main id="main-content" class="loginbox card" tabindex="-1">
-    <h1>Log in to Aria</h1>
+  <main id="main-content" class="loginstage" tabindex="-1">
+    <div class="loginbox">
+      <h1>Log in to Aria</h1>
 
-    <form class="loginform" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
-      @if (expiredNotice(); as notice) {
-        <div class="note" role="status">
-          <strong>Your session expired</strong>
-          {{ notice }}
-        </div>
-      }
-
-      @if (error(); as errorMessage) {
-        <div class="note bad" role="alert">
-          <strong>That username and password don’t match</strong>
-          {{ errorMessage }}
-        </div>
-      }
-
-      <div class="field" [class.bad]="isFieldInvalid('username') || !!error()">
-        <label for="username">Username</label>
-        <div class="box">
-          <input
-            #usernameInput
-            id="username"
-            name="username"
-            type="text"
-            formControlName="username"
-            autocomplete="username"
-            autocorrect="off"
-            autocapitalize="none"
-            spellcheck="false"
-            enterkeyhint="next"
-            [readonly]="submitting()"
-            [attr.aria-invalid]="isFieldInvalid('username') || !!error() ? 'true' : null"
-            aria-describedby="username-why"
-            (input)="onFieldInput()"
-          />
-        </div>
-        @if (isFieldInvalid('username')) {
-          <p class="why" id="username-why" role="alert">Enter your username</p>
+      <form class="loginform" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        @if (expiredNotice(); as notice) {
+          <div class="note" role="status">
+            <strong>Your session expired</strong>
+            {{ notice }}
+          </div>
         }
-      </div>
 
-      <div class="field" [class.bad]="isFieldInvalid('password') || !!error()">
-        <label for="password">Password</label>
-        <div class="box">
-          <input
-            #passwordInput
-            id="password"
-            name="password"
-            [type]="showPassword() ? 'text' : 'password'"
-            formControlName="password"
-            autocomplete="current-password"
-            enterkeyhint="done"
-            [readonly]="submitting()"
-            [attr.aria-invalid]="isFieldInvalid('password') || !!error() ? 'true' : null"
-            aria-describedby="password-why"
-            (input)="onFieldInput()"
-          />
-          <button
-            type="button"
-            aria-controls="password"
-            [attr.aria-pressed]="showPassword()"
-            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
-            (click)="togglePasswordVisibility()"
-          >
-            {{ showPassword() ? 'Hide' : 'Show' }}
-          </button>
+        @if (error(); as errorMessage) {
+          <div class="note bad" role="alert">
+            <strong>That username and password don’t match</strong>
+            {{ errorMessage }}
+          </div>
+        }
+
+        <div class="field" [class.bad]="isFieldInvalid('username') || !!error()">
+          <label for="username">Username</label>
+          <div class="box">
+            <input
+              #usernameInput
+              id="username"
+              name="username"
+              type="text"
+              formControlName="username"
+              autocomplete="username"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="next"
+              [readonly]="submitting()"
+              [attr.aria-invalid]="isFieldInvalid('username') || !!error() ? 'true' : null"
+              aria-describedby="username-why"
+              (input)="onFieldInput()"
+            />
+          </div>
+          @if (isFieldInvalid('username')) {
+            <p class="why" id="username-why" role="alert">Enter your username</p>
+          }
         </div>
-        @if (isFieldInvalid('password')) {
-          <p class="why" id="password-why" role="alert">Enter your password</p>
-        }
-      </div>
 
-      <button type="submit" class="btn" [attr.aria-busy]="submitting()">
-        @if (submitting()) {
-          <span class="hum" aria-hidden="true"><i></i><i></i><i></i></span>
-          Logging in
-        } @else {
-          Log in
-        }
-      </button>
-    </form>
+        <div class="field" [class.bad]="isFieldInvalid('password') || !!error()">
+          <label for="password">Password</label>
+          <div class="box">
+            <input
+              #passwordInput
+              id="password"
+              name="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="current-password"
+              enterkeyhint="done"
+              [readonly]="submitting()"
+              [attr.aria-invalid]="isFieldInvalid('password') || !!error() ? 'true' : null"
+              aria-describedby="password-why caps-tip"
+              (input)="onFieldInput()"
+              (keydown)="onPasswordKeyEvent($event)"
+              (keyup)="onPasswordKeyEvent($event)"
+              (blur)="onPasswordBlur()"
+            />
+            <button
+              type="button"
+              aria-controls="password"
+              [attr.aria-pressed]="showPassword()"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+              (click)="togglePasswordVisibility()"
+            >
+              {{ showPassword() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+          @if (isFieldInvalid('password')) {
+            <p class="why" id="password-why" role="alert">Enter your password</p>
+          }
+          <p class="tip" id="caps-tip" role="status">{{ capsLockOn() ? 'Caps Lock is on' : '' }}</p>
+        </div>
 
-    <div class="demo-row">
-      <span class="demo-text">Demo: <code>candidate-moshiur</code> / <code>password123</code></span>
-      <button type="button" class="link demo-fill" (click)="fillDemoCredentials()">Fill demo</button>
+        <button type="submit" class="btn" [attr.aria-busy]="submitting()">
+          @if (submitting()) {
+            <span class="hum" aria-hidden="true"><i></i><i></i><i></i></span>
+            Logging in
+          } @else {
+            Log in
+          }
+        </button>
+
+        <div class="demo-row">
+          <span class="demo-text">Demo: <code>candidate-moshiur</code> / <code>password123</code></span>
+          <button type="button" class="link demo-fill" (click)="fillDemoCredentials()">Fill demo</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="warm" aria-hidden="true">
+      <p>Ask questions, get answers fast, any time of day.</p>
     </div>
   </main>
 </div>
