@@ -1,0 +1,86 @@
+<section class="dashboard-page container">
+  @if (store.loading()) {
+    <div aria-busy="true" aria-label="Loading dashboard">
+      <div class="skeleton header-skeleton"></div>
+      <div class="skeleton-stats">
+        <div class="skeleton stat-skeleton"></div>
+        <div class="skeleton stat-skeleton"></div>
+        <div class="skeleton stat-skeleton"></div>
+      </div>
+      <div class="skeleton activity-skeleton"></div>
+    </div>
+  } @else if (store.error(); as errorMessage) {
+    <app-error-alert
+      title="Could not load your dashboard"
+      [message]="errorMessage"
+      (retry)="store.load()"
+    />
+  } @else if (store.data(); as dashboard) {
+    <header class="dashboard-header card">
+      <div class="profile-group">
+        <div class="avatar" aria-hidden="true">
+          {{ getInitials(dashboard.user.displayName) }}
+        </div>
+        <div class="profile-meta">
+          <div class="name-row">
+            <h1>Welcome back, {{ dashboard.user.displayName }}</h1>
+            <span class="role-badge">{{ dashboard.user.role }}</span>
+          </div>
+          <p class="profile-subtext">
+            <span>{{ dashboard.user.username }}</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>{{ dashboard.user.email }}</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="store.load()">
+          Refresh
+        </button>
+        <a routerLink="/chat" class="btn btn-primary btn-sm">Open Chat</a>
+      </div>
+    </header>
+
+    <section class="dashboard-section" aria-labelledby="stats-heading">
+      <h2 id="stats-heading" class="section-title">Overview</h2>
+      <ul class="stats-grid" role="list">
+        @for (stat of dashboard.stats; track stat.label) {
+          <li class="card stat-card">
+            <span class="stat-label">{{ stat.label }}</span>
+            <span class="stat-value">{{ stat.value }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="dashboard-section" aria-labelledby="activity-heading">
+      <h2 id="activity-heading" class="section-title">Recent activity</h2>
+
+      @if (dashboard.recentActivity.length === 0) {
+        <div class="card">
+          <app-empty-state
+            title="No recent activity yet"
+            description="Start a conversation in Chat and your activity will show up here."
+          >
+            <a routerLink="/chat" class="btn btn-primary btn-sm">Start chatting</a>
+          </app-empty-state>
+        </div>
+      } @else {
+        <ul class="card activity-list" role="list">
+          @for (item of dashboard.recentActivity; track item.id) {
+            <li class="activity-item">
+              <span class="activity-badge" [attr.data-type]="item.type">
+                {{ item.type }}
+              </span>
+              <span class="activity-desc">{{ item.description }}</span>
+              <time class="activity-time" [attr.datetime]="item.timestamp">
+                {{ item.timestamp | date: 'medium' }}
+              </time>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</section>
