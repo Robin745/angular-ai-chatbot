@@ -1,0 +1,85 @@
+<section class="chat-page container">
+  <div class="chat-shell card">
+    <header class="chat-header">
+      <div class="chat-title-group">
+        <div class="bot-badge" aria-hidden="true">A</div>
+        <div>
+          <h1>Chat with Aria</h1>
+          <p class="chat-subtitle">
+            {{ store.useStreaming() ? 'Live streaming replies (SSE)' : 'Standard request/reply mode' }}
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        role="switch"
+        class="stream-switch"
+        [attr.aria-checked]="store.useStreaming()"
+        [disabled]="store.sending()"
+        (click)="store.toggleStreamingMode()"
+      >
+        <span>Stream replies</span>
+        <span class="switch-track" [class.is-on]="store.useStreaming()" aria-hidden="true">
+          <span class="switch-thumb"></span>
+        </span>
+      </button>
+    </header>
+
+    <div
+      #messageList
+      class="message-list"
+      role="log"
+      aria-live="polite"
+      aria-relevant="additions text"
+      aria-label="Chat conversation"
+    >
+      @if (store.loadingHistory()) {
+        <div class="history-skeletons" aria-busy="true" aria-label="Loading chat history">
+          <div class="skeleton msg-skeleton bot"></div>
+          <div class="skeleton msg-skeleton user"></div>
+          <div class="skeleton msg-skeleton bot"></div>
+        </div>
+      } @else if (store.historyError(); as histErr) {
+        <app-error-alert
+          title="Could not load chat history"
+          [message]="histErr"
+          (retry)="store.loadHistory()"
+        />
+      } @else if (store.messages().length === 0) {
+        <div class="empty-chat-wrapper">
+          <app-empty-state
+            title="Start a conversation"
+            description="Ask Aria anything using the message box below."
+          />
+        </div>
+      } @else {
+        @for (msg of store.messages(); track msg.id) {
+          <app-chat-message
+            [message]="msg"
+            [streaming]="store.streamingMessageId() === msg.id"
+          />
+        }
+      }
+
+      @if (store.showTypingIndicator()) {
+        <app-typing-indicator />
+      }
+    </div>
+
+    @if (store.sendError(); as err) {
+      <div class="chat-error-bar">
+        <app-error-alert
+          title="Message failed to send"
+          [message]="err"
+          (retry)="store.retryFailedMessage()"
+        />
+      </div>
+    }
+
+    <app-chat-composer
+      [disabled]="store.sending()"
+      (send)="store.sendMessage($event)"
+    />
+  </div>
+</section>
