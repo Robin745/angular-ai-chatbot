@@ -33,7 +33,7 @@
     </div>
   </div>
 
-  @if (chatOpen()) {
-    <app-chat id="chat-drawer" (closeChat)="closeChat()" />
-  }
+  <div id="chat-drawer" class="chat-slot" [hidden]="!chatOpen()">
+    <router-outlet />
+  </div>
 </div>

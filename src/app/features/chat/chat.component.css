@@ -165,12 +165,6 @@
 }
 
 @media (max-width: 699px) {
-  :host {
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-  }
-
   .chat-panel {
     border-left: 0;
   }

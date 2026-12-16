@@ -4,6 +4,7 @@ import { authGuard, guestGuard } from './core/guards/auth.guard';
 export const routes: Routes = [
   {
     path: '',
+    pathMatch: 'full',
     title: 'Aria — AI Assistant',
     loadComponent: () =>
       import('./features/home/home.component').then((m) => m.HomeComponent),
@@ -16,18 +17,25 @@ export const routes: Routes = [
       import('./features/login/login.component').then((m) => m.LoginComponent),
   },
   {
-    path: 'dashboard',
-    title: 'Dashboard | Aria',
+    path: '',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/app-layout/app-layout.component').then((m) => m.AppLayoutComponent),
-  },
-  {
-    path: 'chat',
-    title: 'Chat | Aria',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/app-layout/app-layout.component').then((m) => m.AppLayoutComponent),
+    children: [
+      {
+        path: 'dashboard',
+        title: 'Dashboard | Aria',
+        data: { chatOpen: false },
+        children: [],
+      },
+      {
+        path: 'chat',
+        title: 'Chat | Aria',
+        data: { chatOpen: true },
+        loadComponent: () =>
+          import('./features/chat/chat.component').then((m) => m.ChatComponent),
+      },
+    ],
   },
   {
     path: '**',

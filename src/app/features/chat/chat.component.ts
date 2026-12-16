@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { formatTimeStamp, shouldShowTimeDivider } from '../../core/utils/time.util';
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert.component';
 import { ChatStore } from './chat.store';
@@ -27,10 +28,11 @@ import { TypingIndicatorComponent } from './components/typing-indicator.componen
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.css',
   host: {
-    '(keydown.escape)': 'closeChat.emit()',
+    '(keydown.escape)': 'onClose()',
   },
 })
 export class ChatComponent implements OnInit {
+  private readonly router = inject(Router);
   protected readonly store = inject(ChatStore);
   readonly closeChat = output<void>();
 
@@ -78,6 +80,11 @@ export class ChatComponent implements OnInit {
   ngOnInit(): void {
     this.store.init();
     this.focusInitialTarget();
+  }
+
+  protected onClose(): void {
+    this.closeChat.emit();
+    void this.router.navigate(['/dashboard']);
   }
 
   protected onScroll(): void {
