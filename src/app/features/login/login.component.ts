@@ -1,5 +1,6 @@
 import {
   AfterViewInit,
+  ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
@@ -21,6 +22,7 @@ import { AriaWordmarkComponent } from '../../shared/ui/wordmark/aria-wordmark.co
   imports: [ReactiveFormsModule, RouterLink, AriaWordmarkComponent, ThemeToggleComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginComponent implements OnInit, AfterViewInit {
   private readonly fb = inject(FormBuilder);

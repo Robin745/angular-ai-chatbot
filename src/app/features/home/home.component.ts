@@ -1,4 +1,4 @@
-import { Component, effect, ElementRef, inject, OnInit, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, OnInit, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
 import { niceDate } from '../../core/utils/time.util';
@@ -22,6 +22,7 @@ import { HomeStore } from './home.store';
   providers: [HomeStore],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeComponent implements OnInit {
   protected readonly store = inject(HomeStore);

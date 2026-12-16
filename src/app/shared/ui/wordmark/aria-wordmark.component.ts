@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 @Component({
   selector: 'app-aria-wordmark',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span class="wordmark">
       <svg class="mark" viewBox="0 0 34 16" aria-hidden="true">

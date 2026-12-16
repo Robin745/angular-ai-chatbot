@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 @Component({
   selector: 'app-dawn-art',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Desktop drawing (> 1020px) -->
     <svg

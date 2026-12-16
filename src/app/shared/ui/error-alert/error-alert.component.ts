@@ -1,7 +1,8 @@
-import { Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 @Component({
   selector: 'app-error-alert',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="trouble" role="alert">
       <div>

@@ -1,8 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ThemeStore } from '../../../core/theme/theme.store';
 
 @Component({
   selector: 'app-theme-toggle',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button
       type="button"

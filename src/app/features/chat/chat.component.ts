@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   effect,
   ElementRef,
@@ -27,6 +28,7 @@ import { TypingIndicatorComponent } from './components/typing-indicator.componen
   providers: [ChatStore],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(keydown.escape)': 'onClose()',
   },

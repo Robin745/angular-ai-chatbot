@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import {
   AfterViewInit,
+  ChangeDetectionStrategy,
   Component,
   computed,
   ElementRef,
@@ -22,6 +23,7 @@ import { DashboardStore } from './dashboard.store';
   providers: [DashboardStore],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardComponent implements OnInit, AfterViewInit {
   protected readonly store = inject(DashboardStore);

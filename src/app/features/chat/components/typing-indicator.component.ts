@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 @Component({
   selector: 'app-typing-indicator',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="turn aria typing" role="status" aria-live="polite">
       <span class="hum" aria-hidden="true"><i></i><i></i><i></i></span>
