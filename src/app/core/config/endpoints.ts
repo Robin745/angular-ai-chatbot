@@ -1,6 +1,4 @@
-export class ApiEndpoint {
-  private constructor() {}
-
+export abstract class ApiEndpoint {
   static readonly PUBLIC_HOME = '/api/public/home';
   static readonly LOGIN = '/api/auth/login';
   static readonly DASHBOARD = '/api/dashboard';
