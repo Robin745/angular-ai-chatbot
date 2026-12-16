@@ -1,10 +1,9 @@
 import { InjectionToken } from '@angular/core';
-
-export const DEFAULT_API_BASE_URL = 'https://mock-api-production-3d66e068.up.railway.app';
+import { environment } from '@env/environment';
 
 export const API_BASE_URL = new InjectionToken<string>('API_BASE_URL', {
   providedIn: 'root',
-  factory: () => DEFAULT_API_BASE_URL,
+  factory: () => environment.apiBaseUrl,
 });
 
 export function isPublicEndpoint(url: string): boolean {
