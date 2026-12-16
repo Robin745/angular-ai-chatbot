@@ -111,35 +111,48 @@ export class LoginComponent implements OnInit, AfterViewInit {
     if (this.submitting()) {
       return;
     }
+
     this.error.set(null);
 
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      if (this.form.controls.username.invalid) {
-        this.usernameInput()?.nativeElement.focus();
-      } else if (this.form.controls.password.invalid) {
-        this.passwordInput()?.nativeElement.focus();
-      }
+      this.handleInvalidForm();
       return;
     }
 
-    this.submitting.set(true);
     const { username, password } = this.form.getRawValue();
+    this.login(username, password);
+  }
+
+  private handleInvalidForm(): void {
+    this.form.markAllAsTouched();
+    if (this.form.controls.username.invalid) {
+      this.usernameInput()?.nativeElement.focus();
+    } else if (this.form.controls.password.invalid) {
+      this.passwordInput()?.nativeElement.focus();
+    }
+  }
+
+  private login(username: string, password: string): void {
+    this.submitting.set(true);
 
     this.authStore
       .login({ username, password })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
-          this.submitting.set(false);
-          this.expiredNotice.set(null);
-          void this.router.navigateByUrl(this.returnUrl);
-        },
-        error: (err: unknown) => {
-          this.submitting.set(false);
-          this.error.set(extractErrorMessage(err, 'Check your username and enter your password again.'));
-          this.passwordInput()?.nativeElement.focus({ preventScroll: true });
-        },
+        next: () => this.handleLoginSuccess(),
+        error: (err: unknown) => this.handleLoginError(err),
       });
+  }
+
+  private handleLoginSuccess(): void {
+    this.submitting.set(false);
+    this.expiredNotice.set(null);
+    void this.router.navigateByUrl(this.returnUrl);
+  }
+
+  private handleLoginError(err: unknown): void {
+    this.submitting.set(false);
+    this.error.set(extractErrorMessage(err, 'Check your username and enter your password again.'));
+    this.passwordInput()?.nativeElement.focus({ preventScroll: true });
   }
 }
