@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { ChatMessage } from '../../../core/models/api.models';
+import { ChatMessage } from '@core/models/api.models';
 
 @Component({
   selector: 'app-chat-message',

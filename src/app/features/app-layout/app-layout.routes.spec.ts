@@ -4,11 +4,11 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
+import { ChatApiService } from '@core/api/chat-api.service';
+import { DashboardApiService } from '@core/api/dashboard-api.service';
+import { HomeApiService } from '@core/api/home-api.service';
+import { AUTH_TOKEN_KEY, AUTH_USERNAME_KEY } from '@core/auth/auth.store';
 import { routes } from '../../app.routes';
-import { ChatApiService } from '../../core/api/chat-api.service';
-import { DashboardApiService } from '../../core/api/dashboard-api.service';
-import { HomeApiService } from '../../core/api/home-api.service';
-import { AUTH_TOKEN_KEY, AUTH_USERNAME_KEY } from '../../core/auth/auth.store';
 
 describe('AppLayout parent routing', () => {
   let dashboardApiMock: { getDashboard: ReturnType<typeof vi.fn> };

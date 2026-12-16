@@ -12,9 +12,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatRelativeTime } from '../../core/utils/time.util';
-import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert.component';
-import { AriaIconComponent } from '../../shared/ui/icon/aria-icon.component';
+import { formatRelativeTime } from '@core/utils/time.util';
+import { ErrorAlertComponent } from '@shared/ui/error-alert/error-alert.component';
+import { AriaIconComponent } from '@shared/ui/icon/aria-icon.component';
 import { DashboardStore } from './dashboard.store';
 
 @Component({

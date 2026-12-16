@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, OnInit, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AuthStore } from '../../core/auth/auth.store';
-import { niceDate } from '../../core/utils/time.util';
-import { DawnArtComponent } from '../../shared/ui/dawn-art/dawn-art.component';
-import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert.component';
-import { AriaIconComponent } from '../../shared/ui/icon/aria-icon.component';
-import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
-import { AriaWordmarkComponent } from '../../shared/ui/wordmark/aria-wordmark.component';
+import { AuthStore } from '@core/auth/auth.store';
+import { niceDate } from '@core/utils/time.util';
+import { DawnArtComponent } from '@shared/ui/dawn-art/dawn-art.component';
+import { ErrorAlertComponent } from '@shared/ui/error-alert/error-alert.component';
+import { AriaIconComponent } from '@shared/ui/icon/aria-icon.component';
+import { ThemeToggleComponent } from '@shared/ui/theme-toggle/theme-toggle.component';
+import { AriaWordmarkComponent } from '@shared/ui/wordmark/aria-wordmark.component';
 import { HomeStore } from './home.store';
 
 @Component({

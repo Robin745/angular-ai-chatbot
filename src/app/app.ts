@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { ThemeStore } from './core/theme/theme.store';
+import { ThemeStore } from '@core/theme/theme.store';
 
 @Component({
   selector: 'app-root',

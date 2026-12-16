@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { ChatApiService } from '../../core/api/chat-api.service';
-import { AUTH_USERNAME_KEY, AuthStore } from '../../core/auth/auth.store';
+import { ChatApiService } from '@core/api/chat-api.service';
+import { AUTH_USERNAME_KEY, AuthStore } from '@core/auth/auth.store';
 import { ChatStore } from './chat.store';
 
 describe('ChatStore', () => {

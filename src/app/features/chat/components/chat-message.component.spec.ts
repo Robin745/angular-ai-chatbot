@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { ChatMessage } from '../../../core/models/api.models';
+import { ChatMessage } from '@core/models/api.models';
 import { ChatMessageComponent } from './chat-message.component';
 
 describe('ChatMessageComponent', () => {

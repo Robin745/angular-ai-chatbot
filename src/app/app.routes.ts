@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards/auth.guard';
+import { authGuard, guestGuard } from '@core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -7,20 +7,20 @@ export const routes: Routes = [
     pathMatch: 'full',
     title: 'Aria — AI Assistant',
     loadComponent: () =>
-      import('./features/home/home.component').then((m) => m.HomeComponent),
+      import('@features/home/home.component').then((m) => m.HomeComponent),
   },
   {
     path: 'login',
     title: 'Log in | Aria',
     canActivate: [guestGuard],
     loadComponent: () =>
-      import('./features/login/login.component').then((m) => m.LoginComponent),
+      import('@features/login/login.component').then((m) => m.LoginComponent),
   },
   {
     path: '',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/app-layout/app-layout.component').then((m) => m.AppLayoutComponent),
+      import('@features/app-layout/app-layout.component').then((m) => m.AppLayoutComponent),
     children: [
       {
         path: 'dashboard',
@@ -33,7 +33,7 @@ export const routes: Routes = [
         title: 'Chat | Aria',
         data: { chatOpen: true },
         loadComponent: () =>
-          import('./features/chat/chat.component').then((m) => m.ChatComponent),
+          import('@features/chat/chat.component').then((m) => m.ChatComponent),
       },
     ],
   },

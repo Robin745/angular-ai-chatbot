@@ -1,10 +1,10 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ChatApiService } from '../../core/api/chat-api.service';
-import { AuthStore } from '../../core/auth/auth.store';
-import { ChatMessage, isChatMessage } from '../../core/models/api.models';
-import { StorageService } from '../../core/storage/storage.service';
-import { extractErrorMessage } from '../../core/utils/error.util';
+import { ChatApiService } from '@core/api/chat-api.service';
+import { AuthStore } from '@core/auth/auth.store';
+import { ChatMessage, isChatMessage } from '@core/models/api.models';
+import { StorageService } from '@core/storage/storage.service';
+import { extractErrorMessage } from '@core/utils/error.util';
 
 const CHAT_CACHE_PREFIX = 'aria_chat_history_';
 

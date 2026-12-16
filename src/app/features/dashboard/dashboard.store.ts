@@ -1,8 +1,8 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DashboardApiService } from '../../core/api/dashboard-api.service';
-import { DashboardResponse } from '../../core/models/api.models';
-import { extractErrorMessage } from '../../core/utils/error.util';
+import { DashboardApiService } from '@core/api/dashboard-api.service';
+import { DashboardResponse } from '@core/models/api.models';
+import { extractErrorMessage } from '@core/utils/error.util';
 
 @Injectable()
 export class DashboardStore {

@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, viewChi
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
-import { AuthStore } from '../../core/auth/auth.store';
-import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
-import { AriaWordmarkComponent } from '../../shared/ui/wordmark/aria-wordmark.component';
-import { DashboardComponent } from '../dashboard/dashboard.component';
+import { AuthStore } from '@core/auth/auth.store';
+import { DashboardComponent } from '@features/dashboard/dashboard.component';
+import { ThemeToggleComponent } from '@shared/ui/theme-toggle/theme-toggle.component';
+import { AriaWordmarkComponent } from '@shared/ui/wordmark/aria-wordmark.component';
 
 @Component({
   selector: 'app-layout',

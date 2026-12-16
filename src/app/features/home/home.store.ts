@@ -1,8 +1,8 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { HomeApiService } from '../../core/api/home-api.service';
-import { PublicHomeResponse } from '../../core/models/api.models';
-import { extractErrorMessage } from '../../core/utils/error.util';
+import { HomeApiService } from '@core/api/home-api.service';
+import { PublicHomeResponse } from '@core/models/api.models';
+import { extractErrorMessage } from '@core/utils/error.util';
 
 @Injectable()
 export class HomeStore {

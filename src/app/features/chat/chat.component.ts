@@ -10,8 +10,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { formatTimeStamp, shouldShowTimeDivider } from '../../core/utils/time.util';
-import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert.component';
+import { formatTimeStamp, shouldShowTimeDivider } from '@core/utils/time.util';
+import { ErrorAlertComponent } from '@shared/ui/error-alert/error-alert.component';
 import { ChatStore } from './chat.store';
 import { ChatComposerComponent } from './components/chat-composer.component';
 import { ChatMessageComponent } from './components/chat-message.component';
