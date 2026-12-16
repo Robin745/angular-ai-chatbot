@@ -12,9 +12,9 @@ import { Router } from '@angular/router';
 import { formatTimeStamp, shouldShowTimeDivider } from '@core/utils/time.util';
 import { ErrorAlertComponent } from '@shared/ui/error-alert/error-alert.component';
 import { ChatStore } from './chat.store';
-import { ChatComposerComponent } from './components/chat-composer.component';
-import { ChatMessageComponent } from './components/chat-message.component';
-import { TypingIndicatorComponent } from './components/typing-indicator.component';
+import { ChatComposerComponent } from './components/chat-composer/chat-composer.component';
+import { ChatMessageComponent } from './components/chat-message/chat-message.component';
+import { TypingIndicatorComponent } from './components/typing-indicator/typing-indicator.component';
 
 @Component({
   selector: 'app-chat',
