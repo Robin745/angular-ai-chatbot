@@ -2,33 +2,41 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { ChatApiService } from '@core/api/chat-api.service';
 import { AUTH_USERNAME_KEY, AuthStore } from '@core/auth/auth.store';
+import { HttpService } from '@core/http/http.service';
+import { SseClient } from '@core/http/sse-client.service';
 import { ChatStore } from './chat.store';
 
 describe('ChatStore', () => {
   let store: ChatStore;
-  let chatApiMock: {
-    getMessages: ReturnType<typeof vi.fn>;
-    sendMessage: ReturnType<typeof vi.fn>;
-    streamMessage: ReturnType<typeof vi.fn>;
+  let apiMock: {
+    get: ReturnType<typeof vi.fn>;
+    post: ReturnType<typeof vi.fn>;
+    buildUrl: ReturnType<typeof vi.fn>;
+  };
+  let sseMock: {
+    postStream: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     window.localStorage.clear();
     window.localStorage.setItem(AUTH_USERNAME_KEY, 'candidate-unit');
 
-    chatApiMock = {
-      getMessages: vi.fn().mockReturnValue(of([])),
-      sendMessage: vi.fn(),
-      streamMessage: vi.fn(),
+    apiMock = {
+      get: vi.fn().mockReturnValue(of([])),
+      post: vi.fn(),
+      buildUrl: vi.fn((ep: string) => `https://api.test${ep}`),
+    };
+    sseMock = {
+      postStream: vi.fn(),
     };
 
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         ChatStore,
-        { provide: ChatApiService, useValue: chatApiMock },
+        { provide: HttpService, useValue: apiMock },
+        { provide: SseClient, useValue: sseMock },
         { provide: AuthStore, useValue: { username: () => 'candidate-unit' } },
       ],
     });
@@ -37,11 +45,11 @@ describe('ChatStore', () => {
   });
 
   it('assembles streamed tokens into a single bot message and replaces its id on done', () => {
-    chatApiMock.streamMessage.mockReturnValue(
+    sseMock.postStream.mockReturnValue(
       of(
-        { type: 'token', token: 'Hello ' },
-        { type: 'token', token: 'world!' },
-        { type: 'done', id: 'server-msg-1' }
+        { event: 'token', data: JSON.stringify({ token: 'Hello ' }) },
+        { event: 'token', data: JSON.stringify({ token: 'world!' }) },
+        { event: 'done', data: JSON.stringify({ id: 'server-msg-1' }) }
       )
     );
 
@@ -59,14 +67,14 @@ describe('ChatStore', () => {
 
   it('retries a failed message without duplicating the user bubble', () => {
     store.toggleStreamingMode(); // switch to standard POST /api/chat
-    chatApiMock.sendMessage.mockReturnValueOnce(throwError(() => new Error('Simulated 500')));
+    apiMock.post.mockReturnValueOnce(throwError(() => new Error('Simulated 500')));
 
     store.sendMessage('Test retry');
     expect(store.messages().length).toBe(1);
     expect(store.sendError()).toBe('Simulated 500');
     expect(store.failedMessage()).toBe('Test retry');
 
-    chatApiMock.sendMessage.mockReturnValueOnce(of({ reply: 'Recovered reply' }));
+    apiMock.post.mockReturnValueOnce(of({ reply: 'Recovered reply' }));
     store.retryFailedMessage();
 
     const msgs = store.messages();
@@ -77,9 +85,9 @@ describe('ChatStore', () => {
   });
 
   it('keeps partial text as cut status when streaming fails mid-reply and retries in the same bubble', () => {
-    chatApiMock.streamMessage.mockReturnValueOnce(
+    sseMock.postStream.mockReturnValueOnce(
       new Observable((subscriber) => {
-        subscriber.next({ type: 'token', token: 'Here is a partial ' });
+        subscriber.next({ event: 'token', data: JSON.stringify({ token: 'Here is a partial ' }) });
         subscriber.error(new Error('Stream interrupted'));
       })
     );
@@ -92,11 +100,11 @@ describe('ChatStore', () => {
     expect(cutMsgs[1].content).toBe('Here is a partial ');
     expect(cutMsgs[1].status).toBe('cut');
 
-    chatApiMock.streamMessage.mockReturnValueOnce(
+    sseMock.postStream.mockReturnValueOnce(
       of(
-        { type: 'token', token: 'Full ' },
-        { type: 'token', token: 'summary.' },
-        { type: 'done', id: 'recovered-bot-1' }
+        { event: 'token', data: JSON.stringify({ token: 'Full ' }) },
+        { event: 'token', data: JSON.stringify({ token: 'summary.' }) },
+        { event: 'done', data: JSON.stringify({ id: 'recovered-bot-1' }) }
       )
     );
 

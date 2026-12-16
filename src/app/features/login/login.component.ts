@@ -12,7 +12,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthStore } from '@core/auth/auth.store';
+import { AuthStore, sanitizeReturnUrl } from '@core/auth/auth.store';
 import { extractErrorMessage } from '@core/utils/error.util';
 import { ThemeToggleComponent } from '@shared/ui/theme-toggle/theme-toggle.component';
 import { AriaWordmarkComponent } from '@shared/ui/wordmark/aria-wordmark.component';
@@ -49,10 +49,7 @@ export class LoginComponent implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     const queryParams = this.route.snapshot.queryParamMap;
-    const requestedReturn = queryParams.get('returnUrl');
-    if (requestedReturn && requestedReturn.startsWith('/') && requestedReturn !== '/login') {
-      this.returnUrl = requestedReturn;
-    }
+    this.returnUrl = sanitizeReturnUrl(queryParams.get('returnUrl'));
 
     const reason = queryParams.get('reason');
     const storeNotice = this.authStore.sessionNotice();
@@ -60,6 +57,11 @@ export class LoginComponent implements OnInit, AfterViewInit {
       this.expiredNotice.set(storeNotice);
     } else if (reason === 'expired') {
       this.expiredNotice.set('Enter your password to pick up where you left off.');
+    }
+
+    const lastUsername = this.authStore.lastUsername();
+    if (this.expiredNotice() && lastUsername) {
+      this.form.controls.username.setValue(lastUsername);
     }
   }
 

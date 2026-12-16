@@ -1,27 +1,37 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
-import { AuthApiService } from '../api/auth-api.service';
-import { LoginRequest, LoginResponse } from '../models/api.models';
-import { StorageService } from '../storage/storage.service';
+import { ApiEndpoint } from '@core/config/endpoints';
+import { HttpService } from '@core/http/http.service';
+import { LoginRequest, LoginResponse } from '@core/models/api.models';
+import { StorageService } from '@core/storage/storage.service';
 
 export const AUTH_TOKEN_KEY = 'aria_auth_token';
 export const AUTH_USERNAME_KEY = 'aria_auth_username';
+
+export function sanitizeReturnUrl(url: string | null | undefined, fallback = '/dashboard'): string {
+  if (!url || !url.startsWith('/') || url.startsWith('//') || url === '/login') {
+    return fallback;
+  }
+  return url;
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthStore {
-  private readonly authApi = inject(AuthApiService);
+  private readonly http = inject(HttpService);
   private readonly storage = inject(StorageService);
   private readonly router = inject(Router);
 
   private readonly tokenSignal = signal<string | null>(this.storage.getItem(AUTH_TOKEN_KEY));
   private readonly usernameSignal = signal<string | null>(this.storage.getItem(AUTH_USERNAME_KEY));
+  private readonly lastUsernameSignal = signal<string | null>(null);
   private readonly sessionNoticeSignal = signal<string | null>(null);
 
   readonly token = this.tokenSignal.asReadonly();
   readonly username = this.usernameSignal.asReadonly();
+  readonly lastUsername = this.lastUsernameSignal.asReadonly();
   readonly sessionNotice = this.sessionNoticeSignal.asReadonly();
 
   readonly isAuthenticated = computed(() => {
@@ -31,11 +41,15 @@ export class AuthStore {
 
   login(credentials: LoginRequest): Observable<LoginResponse> {
     const trimmedUsername = credentials.username.trim();
-    return this.authApi
-      .login({ username: trimmedUsername, password: credentials.password })
+    return this.http
+      .post<LoginResponse, LoginRequest>(ApiEndpoint.LOGIN, {
+        username: trimmedUsername,
+        password: credentials.password,
+      })
       .pipe(
         tap((response) => {
           this.setSession(response.token, trimmedUsername);
+          this.lastUsernameSignal.set(null);
           this.sessionNoticeSignal.set(null);
         })
       );
@@ -43,17 +57,21 @@ export class AuthStore {
 
   logout(): void {
     this.clearSession();
+    this.lastUsernameSignal.set(null);
     this.sessionNoticeSignal.set(null);
     void this.router.navigate(['/']);
   }
 
   handleSessionExpired(returnUrl?: string): void {
+    const currentUsername = this.usernameSignal();
     this.clearSession();
-    this.sessionNoticeSignal.set('Your session has expired. Please sign in again to continue.');
+    this.lastUsernameSignal.set(currentUsername);
+    this.sessionNoticeSignal.set('Enter your password to pick up where you left off.');
 
     const queryParams: Record<string, string> = { reason: 'expired' };
-    if (returnUrl && returnUrl !== '/login' && returnUrl.startsWith('/')) {
-      queryParams['returnUrl'] = returnUrl;
+    const safeReturn = sanitizeReturnUrl(returnUrl, '');
+    if (safeReturn) {
+      queryParams['returnUrl'] = safeReturn;
     }
 
     void this.router.navigate(['/login'], { queryParams });

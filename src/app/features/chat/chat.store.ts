@@ -1,8 +1,19 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ChatApiService } from '@core/api/chat-api.service';
+import { filter, map, Observable } from 'rxjs';
 import { AuthStore } from '@core/auth/auth.store';
-import { ChatMessage, isChatMessage } from '@core/models/api.models';
+import { ApiEndpoint } from '@core/config/endpoints';
+import { HttpService } from '@core/http/http.service';
+import { SseClient, SseRawEvent } from '@core/http/sse-client.service';
+import {
+  ChatMessage,
+  ChatRequest,
+  ChatResponse,
+  ChatStreamEvent,
+  isChatMessage,
+  StreamDonePayload,
+  StreamTokenPayload,
+} from '@core/models/api.models';
 import { StorageService } from '@core/storage/storage.service';
 import { extractErrorMessage } from '@core/utils/error.util';
 
@@ -10,7 +21,8 @@ const CHAT_CACHE_PREFIX = 'aria_chat_history_';
 
 @Injectable()
 export class ChatStore {
-  private readonly chatApi = inject(ChatApiService);
+  private readonly http = inject(HttpService);
+  private readonly sseClient = inject(SseClient);
   private readonly authStore = inject(AuthStore);
   private readonly storage = inject(StorageService);
   private readonly destroyRef = inject(DestroyRef);
@@ -63,8 +75,8 @@ export class ChatStore {
     }
     this.historyErrorSignal.set(null);
 
-    this.chatApi
-      .getMessages()
+    this.http
+      .get<ChatMessage[]>(ApiEndpoint.MESSAGES)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (serverMessages) => {
@@ -170,8 +182,8 @@ export class ChatStore {
     if (this.useStreamingSignal()) {
       this.streamIntoExistingBubble(botMsg.id, prompt);
     } else {
-      this.chatApi
-        .sendMessage(prompt)
+      this.http
+        .post<ChatResponse, ChatRequest>(ApiEndpoint.CHAT, { message: prompt })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (response) => {
@@ -210,8 +222,8 @@ export class ChatStore {
   }
 
   private sendStandard(userMessageId: string, text: string): void {
-    this.chatApi
-      .sendMessage(text)
+    this.http
+      .post<ChatResponse, ChatRequest>(ApiEndpoint.CHAT, { message: text })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
@@ -235,8 +247,7 @@ export class ChatStore {
   private sendWithStream(userMessageId: string, text: string): void {
     let activeBotId: string | null = null;
 
-    this.chatApi
-      .streamMessage(text)
+    this.streamChatEvents(text)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (event) => {
@@ -299,8 +310,7 @@ export class ChatStore {
   private streamIntoExistingBubble(botMessageId: string, prompt: string): void {
     let receivedAnyToken = false;
 
-    this.chatApi
-      .streamMessage(prompt)
+    this.streamChatEvents(prompt)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (event) => {
@@ -414,6 +424,45 @@ export class ChatStore {
         messages.filter((m) => !m.status && !m.retrying)
       );
     }
+  }
+
+  private streamChatEvents(message: string): Observable<ChatStreamEvent> {
+    const streamUrl = this.http.buildUrl(ApiEndpoint.CHAT_STREAM);
+    return this.sseClient.postStream<ChatRequest>(streamUrl, { message }).pipe(
+      map((raw) => this.parseChatStreamEvent(raw)),
+      filter((event): event is ChatStreamEvent => event !== null)
+    );
+  }
+
+  private parseChatStreamEvent(raw: SseRawEvent): ChatStreamEvent | null {
+    try {
+      const parsed: unknown = JSON.parse(raw.data);
+      if (raw.event === 'token' && this.isTokenPayload(parsed)) {
+        return { type: 'token', token: parsed.token };
+      }
+      if (raw.event === 'done' && this.isDonePayload(parsed)) {
+        return { type: 'done', id: parsed.id };
+      }
+    } catch {
+      // Ignore malformed SSE JSON frames
+    }
+    return null;
+  }
+
+  private isTokenPayload(value: unknown): value is StreamTokenPayload {
+    return (
+      typeof value === 'object' &&
+      value !== null &&
+      typeof (value as Record<string, unknown>)['token'] === 'string'
+    );
+  }
+
+  private isDonePayload(value: unknown): value is StreamDonePayload {
+    return (
+      typeof value === 'object' &&
+      value !== null &&
+      typeof (value as Record<string, unknown>)['id'] === 'string'
+    );
   }
 
   private createLocalId(prefix: string): string {

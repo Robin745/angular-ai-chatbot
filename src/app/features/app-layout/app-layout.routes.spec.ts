@@ -4,62 +4,54 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
-import { ChatApiService } from '@core/api/chat-api.service';
-import { DashboardApiService } from '@core/api/dashboard-api.service';
-import { HomeApiService } from '@core/api/home-api.service';
 import { AUTH_TOKEN_KEY, AUTH_USERNAME_KEY } from '@core/auth/auth.store';
+import { ApiEndpoint } from '@core/config/endpoints';
+import { HttpService } from '@core/http/http.service';
 import { routes } from '../../app.routes';
 
 describe('AppLayout parent routing', () => {
-  let dashboardApiMock: { getDashboard: ReturnType<typeof vi.fn> };
-  let chatApiMock: {
-    getMessages: ReturnType<typeof vi.fn>;
-    sendMessage: ReturnType<typeof vi.fn>;
-    streamMessage: ReturnType<typeof vi.fn>;
+  let apiMock: {
+    get: ReturnType<typeof vi.fn>;
+    post: ReturnType<typeof vi.fn>;
+    postStream: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     window.localStorage.clear();
-    dashboardApiMock = {
-      getDashboard: vi.fn().mockReturnValue(
-        of({
-          user: {
-            username: 'candidate-test',
-            displayName: 'Test User',
-            email: 'test@example.com',
-            role: 'Member',
-          },
-          stats: [{ label: 'Messages sent', value: 1 }],
-          recentActivity: [],
-        })
-      ),
-    };
-    chatApiMock = {
-      getMessages: vi.fn().mockReturnValue(of([])),
-      sendMessage: vi.fn(),
-      streamMessage: vi.fn(),
+    apiMock = {
+      get: vi.fn((endpoint: string) => {
+        if (endpoint === ApiEndpoint.DASHBOARD) {
+          return of({
+            user: {
+              username: 'candidate-test',
+              displayName: 'Test User',
+              email: 'test@example.com',
+              role: 'Member',
+            },
+            stats: [{ label: 'Messages sent', value: 1 }],
+            recentActivity: [],
+          });
+        }
+        if (endpoint === ApiEndpoint.MESSAGES) {
+          return of([]);
+        }
+        return of({
+          title: 'Aria',
+          tagline: 'Fast answers',
+          features: [],
+          stats: [],
+          announcements: [],
+        });
+      }),
+      post: vi.fn(),
+      postStream: vi.fn(),
     };
 
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
         provideHttpClient(),
-        { provide: DashboardApiService, useValue: dashboardApiMock },
-        { provide: ChatApiService, useValue: chatApiMock },
-        {
-          provide: HomeApiService,
-          useValue: {
-            getPublicHome: vi.fn().mockReturnValue(
-              of({
-                title: 'Aria',
-                tagline: 'Fast answers',
-                features: [],
-                stats: [],
-                announcements: [],
-              })
-            ),
-          },
-        },
+        { provide: HttpService, useValue: apiMock },
       ],
     });
   });
@@ -68,16 +60,19 @@ describe('AppLayout parent routing', () => {
     window.localStorage.setItem(AUTH_TOKEN_KEY, 'valid-token');
     window.localStorage.setItem(AUTH_USERNAME_KEY, 'candidate-test');
 
+    const countGets = (endpoint: string): number =>
+      apiMock.get.mock.calls.filter((call) => call[0] === endpoint).length;
+
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/dashboard');
-    expect(dashboardApiMock.getDashboard).toHaveBeenCalledTimes(1);
+    expect(countGets(ApiEndpoint.DASHBOARD)).toBe(1);
 
     await harness.navigateByUrl('/chat');
-    expect(dashboardApiMock.getDashboard).toHaveBeenCalledTimes(1);
-    expect(chatApiMock.getMessages).toHaveBeenCalledTimes(1);
+    expect(countGets(ApiEndpoint.DASHBOARD)).toBe(1);
+    expect(countGets(ApiEndpoint.MESSAGES)).toBe(1);
 
     await harness.navigateByUrl('/dashboard');
-    expect(dashboardApiMock.getDashboard).toHaveBeenCalledTimes(1);
+    expect(countGets(ApiEndpoint.DASHBOARD)).toBe(1);
   });
 
   it('redirects unknown paths to public home without triggering authGuard', async () => {

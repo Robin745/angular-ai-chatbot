@@ -12,22 +12,29 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ApiEndpoint } from '@core/config/endpoints';
+import { HttpService } from '@core/http/http.service';
+import { DashboardResponse } from '@core/models/api.models';
+import { createAsyncResource } from '@core/state/async-resource';
 import { formatRelativeTime } from '@core/utils/time.util';
 import { ErrorAlertComponent } from '@shared/ui/error-alert/error-alert.component';
 import { AriaIconComponent } from '@shared/ui/icon/aria-icon.component';
-import { DashboardStore } from './dashboard.store';
 
 @Component({
   selector: 'app-dashboard',
   imports: [RouterLink, DecimalPipe, ErrorAlertComponent, AriaIconComponent],
-  providers: [DashboardStore],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardComponent implements OnInit, AfterViewInit {
-  protected readonly store = inject(DashboardStore);
+  private readonly http = inject(HttpService);
   protected readonly formatWhen = formatRelativeTime;
+
+  protected readonly resource = createAsyncResource(
+    () => this.http.get<DashboardResponse>(ApiEndpoint.DASHBOARD),
+    'Failed to load dashboard data.'
+  );
 
   readonly chatOpen = input(false);
   readonly openChat = output<void>();
@@ -50,8 +57,13 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     if (this.chatOpen()) {
       return false;
     }
-    const data = this.store.data();
-    if (!this.store.loading() && !this.store.error() && data && data.recentActivity.length === 0) {
+    const data = this.resource.data();
+    if (
+      !this.resource.loading() &&
+      !this.resource.error() &&
+      data &&
+      data.recentActivity.length === 0
+    ) {
       return false;
     }
     return true;
@@ -71,7 +83,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   ];
 
   ngOnInit(): void {
-    this.store.load();
+    this.resource.load();
   }
 
   ngAfterViewInit(): void {

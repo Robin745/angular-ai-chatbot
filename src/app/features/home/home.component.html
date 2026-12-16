@@ -13,8 +13,8 @@
     </div>
   </header>
 
-  <main id="main-content" tabindex="-1" [attr.aria-busy]="store.loading()">
-    @if (store.loading()) {
+  <main id="main-content" tabindex="-1" [attr.aria-busy]="resource.loading()">
+    @if (resource.loading()) {
       <section class="hero">
         <app-dawn-art />
         <h1><span class="sk">Meet Aria, your AI assistant</span></h1>
@@ -60,16 +60,16 @@
           }
         </ul>
       </section>
-    } @else if (store.error(); as errorMessage) {
+    } @else if (resource.error(); as errorMessage) {
       <h1 class="vh">Aria</h1>
       <div class="band">
         <app-error-alert
           title="This page didn’t load"
           [message]="errorMessage"
-          (retry)="store.load()"
+          (retry)="resource.load()"
         />
       </div>
-    } @else if (store.data(); as home) {
+    } @else if (resource.data(); as home) {
       <section class="hero">
         <app-dawn-art />
         <h1 #heroHeading tabindex="-1">{{ home.title }}</h1>

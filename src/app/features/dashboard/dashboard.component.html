@@ -1,7 +1,7 @@
 <main id="main-content" class="board" tabindex="-1">
   <div class="top">
     <div>
-      @if (store.loading()) {
+      @if (resource.loading()) {
         <h1 #greetHeading tabindex="-1">
           {{ greetingPrefix() }}, <span class="sk">Candidate</span>
         </h1>
@@ -9,9 +9,9 @@
           <span class="sk">candidate&#64;example.com</span>
           <span class="role"><span class="sk">Member</span></span>
         </p>
-      } @else if (store.error()) {
+      } @else if (resource.error()) {
         <h1 #greetHeading tabindex="-1">{{ greetingPrefix() }}</h1>
-      } @else if (store.data(); as dashboard) {
+      } @else if (resource.data(); as dashboard) {
         <h1 #greetHeading tabindex="-1">
           {{ greetingPrefix() }}, {{ dashboard.user.displayName }}
         </h1>
@@ -39,7 +39,7 @@
     }
   </div>
 
-  @if (store.loading()) {
+  @if (resource.loading()) {
     <div class="board-stack" aria-busy="true" aria-label="Loading dashboard">
       <dl class="stats">
         @for (stat of skeletonStats; track stat.label) {
@@ -71,15 +71,15 @@
         </ul>
       </section>
     </div>
-  } @else if (store.error(); as errorMessage) {
+  } @else if (resource.error(); as errorMessage) {
     <div class="board-stack">
       <app-error-alert
         title="Your dashboard didn’t load"
         [message]="errorMessage"
-        (retry)="store.load()"
+        (retry)="resource.load()"
       />
     </div>
-  } @else if (store.data(); as dashboard) {
+  } @else if (resource.data(); as dashboard) {
     <div class="board-stack">
       @if (dashboard.stats.length > 0) {
         <dl class="stats">
