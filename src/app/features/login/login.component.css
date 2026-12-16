@@ -231,4 +231,23 @@
   .loginform {
     padding: var(--s5) 20px;
   }
+
+  .field button {
+    font-size: 16px;
+  }
+
+  .demo-row {
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s3);
+  }
+
+  .demo-text code {
+    font-size: 14px;
+  }
+
+  .demo-fill {
+    font-size: 16px;
+    min-height: var(--tap);
+    flex-shrink: 0;
+  }
 }

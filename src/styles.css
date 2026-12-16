@@ -373,6 +373,13 @@ a {
 @media (max-width: 699px) {
   :root {
     --gutter: 20px;
+    --t-hero: 38px;
+    --t-body: 16px;
+    --t-small: 14px;
+  }
+
+  .btn.small {
+    font-size: 16px;
   }
 
   .bar {

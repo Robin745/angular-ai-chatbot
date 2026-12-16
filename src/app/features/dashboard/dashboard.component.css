@@ -196,6 +196,18 @@
     padding-bottom: 112px;
   }
 
+  .board h1 {
+    font-size: 28px;
+  }
+
+  .board h2 {
+    font-size: 22px;
+  }
+
+  .stats dd {
+    font-size: 22px;
+  }
+
   .launch-btn {
     position: absolute;
     z-index: 3;

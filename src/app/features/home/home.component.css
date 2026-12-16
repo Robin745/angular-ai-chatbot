@@ -176,8 +176,12 @@ main {
   }
 
   .band h2 {
-    font-size: 24px;
+    font-size: 22px;
     margin-bottom: var(--s4);
+  }
+
+  .features h2 {
+    font-size: 18px;
   }
 
   .features ul {
@@ -218,7 +222,11 @@ main {
   }
 
   .stats dd {
-    font-size: 26px;
+    font-size: 28px;
+  }
+
+  .news h3 {
+    font-size: 16px;
   }
 
   .news li {
