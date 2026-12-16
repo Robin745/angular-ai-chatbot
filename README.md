@@ -4,7 +4,7 @@ A cleanly architected, strictly typed **Angular + TypeScript** frontend for the 
 
 ## Live Demo & Repository
 
-- **Live URL (Vercel):** https://aria-chatbot-zeta.vercel.app
+- **Live URL (Vercel):** https://ai-assistant-aria.vercel.app
 - **Repository (GitHub):** https://github.com/Robin745/angular-ai-chatbot
 - **Backend Base URL:** `https://mock-api-production-3d66e068.up.railway.app`
 
@@ -99,7 +99,7 @@ npm run build
 
 The repository is linked to Vercel with automatic production deployments from `main`:
 
-- **Live URL:** https://aria-chatbot-zeta.vercel.app
+- **Live URL:** https://ai-assistant-aria.vercel.app
 
 ---
 
