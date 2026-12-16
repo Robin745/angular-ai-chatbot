@@ -1,8 +1,6 @@
 <div class="dock">
   @if (showLatest()) {
-    <button type="button" class="btn small latest-btn" (click)="jumpLatest.emit()">
-      Latest message
-    </button>
+    <button type="button" class="btn small latest-btn" (click)="jumpLatest.emit()">Latest message</button>
   }
 
   <form class="composer" (ngSubmit)="onSubmit()">

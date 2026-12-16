@@ -92,8 +92,7 @@ export interface StreamDonePayload {
 }
 
 export type ChatStreamEvent =
-  | { readonly type: 'token'; readonly token: string }
-  | { readonly type: 'done'; readonly id: string };
+  { readonly type: 'token'; readonly token: string } | { readonly type: 'done'; readonly id: string };
 
 export interface ApiErrorResponse {
   readonly status: number;

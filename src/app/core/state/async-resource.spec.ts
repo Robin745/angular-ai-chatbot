@@ -19,9 +19,7 @@ describe('createAsyncResource & AuthStore continuity', () => {
     const second$ = new Subject<string>();
     let current$ = first$;
 
-    const resource = TestBed.runInInjectionContext(() =>
-      createAsyncResource(() => current$, 'Fallback error')
-    );
+    const resource = TestBed.runInInjectionContext(() => createAsyncResource(() => current$, 'Fallback error'));
 
     resource.load();
     expect(first$.observed).toBe(true);

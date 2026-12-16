@@ -21,11 +21,7 @@ export class SseHttpError extends Error {
   providedIn: 'root',
 })
 export class SseClient {
-  postStream<TBody>(
-    url: string,
-    body: TBody,
-    extraHeaders?: Record<string, string>
-  ): Observable<SseRawEvent> {
+  postStream<TBody>(url: string, body: TBody, extraHeaders?: Record<string, string>): Observable<SseRawEvent> {
     return new Observable<SseRawEvent>((subscriber) => {
       const controller = new AbortController();
 

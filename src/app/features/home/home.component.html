@@ -30,8 +30,12 @@
             <li>
               <span class="icon sk" aria-hidden="true"></span>
               <div>
-                <h2><span class="sk">{{ item.title }}</span></h2>
-                <p><span class="sk">{{ item.description }}</span></p>
+                <h2>
+                  <span class="sk">{{ item.title }}</span>
+                </h2>
+                <p>
+                  <span class="sk">{{ item.description }}</span>
+                </p>
               </div>
             </li>
           }
@@ -42,8 +46,12 @@
         <dl class="stats">
           @for (stat of skeletonStats; track stat.label) {
             <div>
-              <dt><span class="sk">{{ stat.label }}</span></dt>
-              <dd><span class="sk">{{ stat.value }}</span></dd>
+              <dt>
+                <span class="sk">{{ stat.label }}</span>
+              </dt>
+              <dd>
+                <span class="sk">{{ stat.value }}</span>
+              </dd>
             </div>
           }
         </dl>
@@ -54,8 +62,12 @@
         <ul>
           @for (item of skeletonAnnouncements; track item.id) {
             <li>
-              <h3><span class="sk">{{ item.title }}</span></h3>
-              <time><span class="sk">{{ item.date }}</span></time>
+              <h3>
+                <span class="sk">{{ item.title }}</span>
+              </h3>
+              <time
+                ><span class="sk">{{ item.date }}</span></time
+              >
             </li>
           }
         </ul>
@@ -63,11 +75,7 @@
     } @else if (resource.error(); as errorMessage) {
       <h1 class="vh">Aria</h1>
       <div class="band">
-        <app-error-alert
-          title="This page didn’t load"
-          [message]="errorMessage"
-          (retry)="resource.load()"
-        />
+        <app-error-alert title="This page didn’t load" [message]="errorMessage" (retry)="resource.load()" />
       </div>
     } @else if (resource.data(); as home) {
       <section class="hero">

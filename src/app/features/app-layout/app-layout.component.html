@@ -7,20 +7,8 @@
         </a>
 
         <nav aria-label="Main">
-          <a
-            class="link"
-            routerLink="/dashboard"
-            [attr.aria-current]="!chatOpen() ? 'page' : null"
-          >
-            Dashboard
-          </a>
-          <a
-            class="link"
-            routerLink="/chat"
-            [attr.aria-current]="chatOpen() ? 'page' : null"
-          >
-            Chat
-          </a>
+          <a class="link" routerLink="/dashboard" [attr.aria-current]="!chatOpen() ? 'page' : null"> Dashboard </a>
+          <a class="link" routerLink="/chat" [attr.aria-current]="chatOpen() ? 'page' : null"> Chat </a>
         </nav>
 
         <div class="bar-end">

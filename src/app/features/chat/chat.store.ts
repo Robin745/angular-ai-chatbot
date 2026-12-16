@@ -175,32 +175,30 @@ export class ChatStore {
   }
 
   private runStandardReply(target: ReplyTarget, prompt: string): void {
-    this.replySub = this.http
-      .post<ChatResponse, ChatRequest>(ApiEndpoint.CHAT, { message: prompt })
-      .subscribe({
-        next: (response) => {
-          if (target.mode === 'retry-cut') {
-            this.updateMessage(target.botMessageId, (msg) => ({
-              id: msg.id,
-              role: 'bot',
-              content: response.reply,
-              timestamp: new Date().toISOString(),
-            }));
-            this.persistMessages(this.messagesSignal());
-          } else {
-            this.appendMessage({
-              id: this.createLocalId('bot'),
-              role: 'bot',
-              content: response.reply,
-              timestamp: new Date().toISOString(),
-            });
-          }
-          this.sendingSignal.set(false);
-        },
-        error: (err: unknown) => {
-          this.handleReplyError(target, null, prompt, err);
-        },
-      });
+    this.replySub = this.http.post<ChatResponse, ChatRequest>(ApiEndpoint.CHAT, { message: prompt }).subscribe({
+      next: (response) => {
+        if (target.mode === 'retry-cut') {
+          this.updateMessage(target.botMessageId, (msg) => ({
+            id: msg.id,
+            role: 'bot',
+            content: response.reply,
+            timestamp: new Date().toISOString(),
+          }));
+          this.persistMessages(this.messagesSignal());
+        } else {
+          this.appendMessage({
+            id: this.createLocalId('bot'),
+            role: 'bot',
+            content: response.reply,
+            timestamp: new Date().toISOString(),
+          });
+        }
+        this.sendingSignal.set(false);
+      },
+      error: (err: unknown) => {
+        this.handleReplyError(target, null, prompt, err);
+      },
+    });
   }
 
   private runStreamReply(target: ReplyTarget, prompt: string): void {
@@ -257,12 +255,7 @@ export class ChatStore {
     });
   }
 
-  private handleReplyError(
-    target: ReplyTarget,
-    activeBotId: string | null,
-    prompt: string,
-    err: unknown,
-  ): void {
+  private handleReplyError(target: ReplyTarget, activeBotId: string | null, prompt: string, err: unknown): void {
     this.sendingSignal.set(false);
 
     if (err instanceof SseHttpError && err.status === 401) {
@@ -329,8 +322,7 @@ export class ChatStore {
     }
     const cached = this.storage.getJson<ChatMessage[]>(
       key,
-      (value): value is ChatMessage[] =>
-        Array.isArray(value) && value.every((item) => isChatMessage(item)),
+      (value): value is ChatMessage[] => Array.isArray(value) && value.every((item) => isChatMessage(item))
     );
     return cached ? cached.filter((m) => !m.status) : [];
   }
@@ -340,7 +332,7 @@ export class ChatStore {
     if (key) {
       this.storage.setJson(
         key,
-        messages.filter((m) => !m.status && !m.retrying),
+        messages.filter((m) => !m.status && !m.retrying)
       );
     }
   }
@@ -350,7 +342,7 @@ export class ChatStore {
     const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
     return this.http.postStream<ChatRequest>(ApiEndpoint.CHAT_STREAM, { message }, headers).pipe(
       map((raw) => this.parseChatStreamEvent(raw)),
-      filter((event): event is ChatStreamEvent => event !== null),
+      filter((event): event is ChatStreamEvent => event !== null)
     );
   }
 
@@ -371,18 +363,12 @@ export class ChatStore {
 
   private isTokenPayload(value: unknown): value is StreamTokenPayload {
     return (
-      typeof value === 'object' &&
-      value !== null &&
-      typeof (value as Record<string, unknown>)['token'] === 'string'
+      typeof value === 'object' && value !== null && typeof (value as Record<string, unknown>)['token'] === 'string'
     );
   }
 
   private isDonePayload(value: unknown): value is StreamDonePayload {
-    return (
-      typeof value === 'object' &&
-      value !== null &&
-      typeof (value as Record<string, unknown>)['id'] === 'string'
-    );
+    return typeof value === 'object' && value !== null && typeof (value as Record<string, unknown>)['id'] === 'string';
   }
 
   private createLocalId(prefix: string): string {

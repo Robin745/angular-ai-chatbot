@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, input, output, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 @Component({
@@ -19,9 +28,7 @@ export class ChatComposerComponent {
   private readonly inputRef = viewChild<ElementRef<HTMLTextAreaElement>>('composerInput');
   protected readonly draft = signal('');
 
-  protected readonly canSend = computed(
-    () => !this.busy() && !this.disabled() && this.draft().trim().length > 0
-  );
+  protected readonly canSend = computed(() => !this.busy() && !this.disabled() && this.draft().trim().length > 0);
 
   focus(): void {
     requestAnimationFrame(() => {

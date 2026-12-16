@@ -16,6 +16,6 @@ export const authErrorInterceptor: HttpInterceptorFn = (req, next) => {
         authStore.handleSessionExpired(router.url);
       }
       return throwError(() => error);
-    }),
+    })
   );
 };

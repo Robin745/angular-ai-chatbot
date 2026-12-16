@@ -2,9 +2,7 @@
   <div class="top">
     <div>
       @if (resource.loading()) {
-        <h1 #greetHeading tabindex="-1">
-          {{ greetingPrefix() }}, <span class="sk">Candidate</span>
-        </h1>
+        <h1 #greetHeading tabindex="-1">{{ greetingPrefix() }}, <span class="sk">Candidate</span></h1>
         <p class="who">
           <span class="sk">candidate&#64;example.com</span>
           <span class="role"><span class="sk">Member</span></span>
@@ -12,9 +10,7 @@
       } @else if (resource.error()) {
         <h1 #greetHeading tabindex="-1">{{ greetingPrefix() }}</h1>
       } @else if (resource.data(); as dashboard) {
-        <h1 #greetHeading tabindex="-1">
-          {{ greetingPrefix() }}, {{ dashboard.user.displayName }}
-        </h1>
+        <h1 #greetHeading tabindex="-1">{{ greetingPrefix() }}, {{ dashboard.user.displayName }}</h1>
         <p class="who">
           <span>{{ dashboard.user.email }}</span>
           <span class="role">{{ dashboard.user.role }}</span>
@@ -73,11 +69,7 @@
     </div>
   } @else if (resource.error(); as errorMessage) {
     <div class="board-stack">
-      <app-error-alert
-        title="Your dashboard didn’t load"
-        [message]="errorMessage"
-        (retry)="resource.load()"
-      />
+      <app-error-alert title="Your dashboard didn’t load" [message]="errorMessage" (retry)="resource.load()" />
     </div>
   } @else if (resource.data(); as dashboard) {
     <div class="board-stack">

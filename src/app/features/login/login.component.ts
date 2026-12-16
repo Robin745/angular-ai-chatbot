@@ -137,9 +137,7 @@ export class LoginComponent implements OnInit, AfterViewInit {
         },
         error: (err: unknown) => {
           this.submitting.set(false);
-          this.error.set(
-            extractErrorMessage(err, 'Check your username and enter your password again.')
-          );
+          this.error.set(extractErrorMessage(err, 'Check your username and enter your password again.'));
           this.passwordInput()?.nativeElement.focus({ preventScroll: true });
         },
       });

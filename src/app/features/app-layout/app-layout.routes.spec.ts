@@ -48,11 +48,7 @@ describe('AppLayout parent routing', () => {
     };
 
     TestBed.configureTestingModule({
-      providers: [
-        provideRouter(routes),
-        provideHttpClient(),
-        { provide: HttpService, useValue: apiMock },
-      ],
+      providers: [provideRouter(routes), provideHttpClient(), { provide: HttpService, useValue: apiMock }],
     });
   });
 

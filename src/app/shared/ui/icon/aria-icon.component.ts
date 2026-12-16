@@ -18,9 +18,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
           <path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" />
         }
         @case ('devices') {
-          <path
-            d="M11 18H3.5A1.5 1.5 0 0 1 2 16.5V5.5A1.5 1.5 0 0 1 3.5 4h15A1.5 1.5 0 0 1 20 5.5V7M7 21h4"
-          />
+          <path d="M11 18H3.5A1.5 1.5 0 0 1 2 16.5V5.5A1.5 1.5 0 0 1 3.5 4h15A1.5 1.5 0 0 1 20 5.5V7M7 21h4" />
           <rect x="15" y="10" width="7" height="11" rx="1.5" />
         }
         @case ('login') {

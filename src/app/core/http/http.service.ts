@@ -20,31 +20,19 @@ export class HttpService {
     });
   }
 
-  post<TResponse, TBody = unknown>(
-    endpoint: string,
-    body: TBody,
-    params?: QueryParams
-  ): Observable<TResponse> {
+  post<TResponse, TBody = unknown>(endpoint: string, body: TBody, params?: QueryParams): Observable<TResponse> {
     return this.http.post<TResponse>(this.buildUrl(endpoint), body, {
       params: this.buildParams(params),
     });
   }
 
-  put<TResponse, TBody = unknown>(
-    endpoint: string,
-    body: TBody,
-    params?: QueryParams
-  ): Observable<TResponse> {
+  put<TResponse, TBody = unknown>(endpoint: string, body: TBody, params?: QueryParams): Observable<TResponse> {
     return this.http.put<TResponse>(this.buildUrl(endpoint), body, {
       params: this.buildParams(params),
     });
   }
 
-  patch<TResponse, TBody = unknown>(
-    endpoint: string,
-    body: TBody,
-    params?: QueryParams
-  ): Observable<TResponse> {
+  patch<TResponse, TBody = unknown>(endpoint: string, body: TBody, params?: QueryParams): Observable<TResponse> {
     return this.http.patch<TResponse>(this.buildUrl(endpoint), body, {
       params: this.buildParams(params),
     });

@@ -6,21 +6,18 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     title: 'Aria — AI Assistant',
-    loadComponent: () =>
-      import('@features/home/home.component').then((m) => m.HomeComponent),
+    loadComponent: () => import('@features/home/home.component').then((m) => m.HomeComponent),
   },
   {
     path: 'login',
     title: 'Log in | Aria',
     canActivate: [guestGuard],
-    loadComponent: () =>
-      import('@features/login/login.component').then((m) => m.LoginComponent),
+    loadComponent: () => import('@features/login/login.component').then((m) => m.LoginComponent),
   },
   {
     path: '',
     canActivate: [authGuard],
-    loadComponent: () =>
-      import('@features/app-layout/app-layout.component').then((m) => m.AppLayoutComponent),
+    loadComponent: () => import('@features/app-layout/app-layout.component').then((m) => m.AppLayoutComponent),
     children: [
       {
         path: 'dashboard',
@@ -32,8 +29,7 @@ export const routes: Routes = [
         path: 'chat',
         title: 'Chat | Aria',
         data: { chatOpen: true },
-        loadComponent: () =>
-          import('@features/chat/chat.component').then((m) => m.ChatComponent),
+        loadComponent: () => import('@features/chat/chat.component').then((m) => m.ChatComponent),
       },
     ],
   },

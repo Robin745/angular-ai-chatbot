@@ -37,21 +37,21 @@
     (scroll)="onScroll()"
   >
     @if (store.loadingHistory()) {
-      <h3 class="day"><time><span class="sk">Today, 12:00 PM</span></time></h3>
+      <h3 class="day">
+        <time><span class="sk">Today, 12:00 PM</span></time>
+      </h3>
       @for (item of skeletonMessages; track item.id) {
         <article class="turn-skeleton" [class.you]="item.role === 'user'">
           <div class="say-skeleton">
-            <p><span class="sk">{{ item.content }}</span></p>
+            <p>
+              <span class="sk">{{ item.content }}</span>
+            </p>
           </div>
         </article>
       }
     } @else if (store.historyError(); as histErr) {
       <div class="history-error">
-        <app-error-alert
-          title="Chat history didn’t load"
-          [message]="histErr"
-          (retry)="store.loadHistory()"
-        />
+        <app-error-alert title="Chat history didn’t load" [message]="histErr" (retry)="store.loadHistory()" />
       </div>
     } @else if (store.messages().length === 0) {
       <div class="start">

@@ -121,9 +121,7 @@ describe('ChatStore', () => {
   });
 
   it('triggers session expiry handling when SSE stream returns 401', () => {
-    httpMock.postStream.mockReturnValueOnce(
-      throwError(() => new SseHttpError(401, 'Token expired'))
-    );
+    httpMock.postStream.mockReturnValueOnce(throwError(() => new SseHttpError(401, 'Token expired')));
 
     store.sendMessage('5th message');
 

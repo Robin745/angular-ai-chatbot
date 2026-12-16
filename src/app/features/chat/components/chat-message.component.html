@@ -15,7 +15,10 @@
       </p>
     } @else {
       <p [class.pretty]="!streaming()">
-        {{ message().content }}@if (streaming()) {<span class="stream-cursor" aria-hidden="true"></span>}
+        {{ message().content }}
+        @if (streaming()) {
+          <span class="stream-cursor" aria-hidden="true"></span>
+        }
       </p>
     }
   </div>
@@ -23,26 +26,12 @@
   @if (message().status === 'failed') {
     <div class="fail" role="alert">
       <p class="why">Not sent. {{ message().errorReason || 'The connection dropped.' }}</p>
-      <button
-        type="button"
-        class="btn small"
-        [disabled]="busy()"
-        (click)="retry.emit(message().id)"
-      >
-        Retry
-      </button>
+      <button type="button" class="btn small" [disabled]="busy()" (click)="retry.emit(message().id)">Retry</button>
     </div>
   } @else if (message().status === 'cut') {
     <div class="fail" role="alert">
       <p class="why">The reply was cut off.</p>
-      <button
-        type="button"
-        class="btn small line"
-        [disabled]="busy()"
-        (click)="retry.emit(message().id)"
-      >
-        Retry
-      </button>
+      <button type="button" class="btn small line" [disabled]="busy()" (click)="retry.emit(message().id)">Retry</button>
     </div>
   }
 </article>

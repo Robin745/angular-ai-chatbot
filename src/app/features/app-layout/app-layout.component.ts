@@ -7,13 +7,7 @@ import { AriaWordmarkComponent } from '@shared/ui/wordmark/aria-wordmark.compone
 
 @Component({
   selector: 'app-layout',
-  imports: [
-    RouterLink,
-    RouterOutlet,
-    AriaWordmarkComponent,
-    ThemeToggleComponent,
-    DashboardComponent,
-  ],
+  imports: [RouterLink, RouterOutlet, AriaWordmarkComponent, ThemeToggleComponent, DashboardComponent],
   templateUrl: './app-layout.component.html',
   styleUrl: './app-layout.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

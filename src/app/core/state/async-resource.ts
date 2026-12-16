@@ -16,7 +16,7 @@ export interface AsyncResource<T> {
  */
 export function createAsyncResource<T>(
   fetcher: () => Observable<T>,
-  fallbackError = 'Something went wrong. Please try again.',
+  fallbackError = 'Something went wrong. Please try again.'
 ): AsyncResource<T> {
   const destroyRef = inject(DestroyRef);
   let activeSub: Subscription | null = null;

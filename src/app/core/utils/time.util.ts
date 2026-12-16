@@ -27,8 +27,7 @@ export function formatTimeStamp(iso: string, now: Date = new Date()): string {
     return '';
   }
 
-  const startOfDay = (d: Date): number =>
-    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const startOfDay = (d: Date): number => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const gapDays = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000);
   const time = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 

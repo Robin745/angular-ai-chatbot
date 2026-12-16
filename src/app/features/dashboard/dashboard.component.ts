@@ -58,12 +58,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       return false;
     }
     const data = this.resource.data();
-    if (
-      !this.resource.loading() &&
-      !this.resource.error() &&
-      data &&
-      data.recentActivity.length === 0
-    ) {
+    if (!this.resource.loading() && !this.resource.error() && data && data.recentActivity.length === 0) {
       return false;
     }
     return true;

@@ -1,10 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { isApiErrorResponse } from '../models/api.models';
 
-export function extractErrorMessage(
-  err: unknown,
-  fallback = 'Something went wrong. Please try again.'
-): string {
+export function extractErrorMessage(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
   if (err instanceof HttpErrorResponse) {
     if (err.status === 0) {
       return 'Unable to reach the server. Please check your connection and try again.';

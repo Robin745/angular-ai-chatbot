@@ -18,12 +18,7 @@ import { TypingIndicatorComponent } from './components/typing-indicator.componen
 
 @Component({
   selector: 'app-chat',
-  imports: [
-    ChatMessageComponent,
-    TypingIndicatorComponent,
-    ChatComposerComponent,
-    ErrorAlertComponent,
-  ],
+  imports: [ChatMessageComponent, TypingIndicatorComponent, ChatComposerComponent, ErrorAlertComponent],
   providers: [ChatStore],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.css',
@@ -44,11 +39,7 @@ export class ChatComponent implements OnInit {
   protected readonly formatStamp = formatTimeStamp;
   protected readonly shouldShowDivider = shouldShowTimeDivider;
 
-  protected readonly starterPrompts = [
-    'What can you do?',
-    'Give me a quick summary',
-    'Just say hello',
-  ];
+  protected readonly starterPrompts = ['What can you do?', 'Give me a quick summary', 'Just say hello'];
 
   protected readonly skeletonMessages = [
     { id: 'sk1', role: 'bot' as const, content: "Hi! I'm your assistant. How can I help today?" },
