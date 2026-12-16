@@ -1,9 +1,10 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { filter, map, Observable, Subscription } from 'rxjs';
 import { AuthStore } from '@core/auth/auth.store';
 import { ApiEndpoint } from '@core/config/endpoints';
 import { HttpService } from '@core/http/http.service';
-import { SseClient, SseRawEvent } from '@core/http/sse-client.service';
+import { SseHttpError, SseRawEvent } from '@core/http/sse-client.service';
 import {
   ChatMessage,
   ChatRequest,
@@ -25,8 +26,8 @@ type ReplyTarget =
 @Injectable()
 export class ChatStore {
   private readonly http = inject(HttpService);
-  private readonly sseClient = inject(SseClient);
   private readonly authStore = inject(AuthStore);
+  private readonly router = inject(Router);
   private readonly storage = inject(StorageService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -260,9 +261,14 @@ export class ChatStore {
     target: ReplyTarget,
     activeBotId: string | null,
     prompt: string,
-    err: unknown
+    err: unknown,
   ): void {
     this.sendingSignal.set(false);
+
+    if (err instanceof SseHttpError && err.status === 401) {
+      this.authStore.handleSessionExpired(this.router.url);
+      return;
+    }
 
     if (activeBotId || target.mode === 'retry-cut') {
       const botId = activeBotId ?? (target.mode === 'retry-cut' ? target.botMessageId : '');
@@ -324,7 +330,7 @@ export class ChatStore {
     const cached = this.storage.getJson<ChatMessage[]>(
       key,
       (value): value is ChatMessage[] =>
-        Array.isArray(value) && value.every((item) => isChatMessage(item))
+        Array.isArray(value) && value.every((item) => isChatMessage(item)),
     );
     return cached ? cached.filter((m) => !m.status) : [];
   }
@@ -334,16 +340,17 @@ export class ChatStore {
     if (key) {
       this.storage.setJson(
         key,
-        messages.filter((m) => !m.status && !m.retrying)
+        messages.filter((m) => !m.status && !m.retrying),
       );
     }
   }
 
   private streamChatEvents(message: string): Observable<ChatStreamEvent> {
-    const streamUrl = this.http.buildUrl(ApiEndpoint.CHAT_STREAM);
-    return this.sseClient.postStream<ChatRequest>(streamUrl, { message }).pipe(
+    const token = this.authStore.getToken();
+    const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
+    return this.http.postStream<ChatRequest>(ApiEndpoint.CHAT_STREAM, { message }, headers).pipe(
       map((raw) => this.parseChatStreamEvent(raw)),
-      filter((event): event is ChatStreamEvent => event !== null)
+      filter((event): event is ChatStreamEvent => event !== null),
     );
   }
 

@@ -1,33 +1,39 @@
-import { inject, Injectable } from '@angular/core';
-import { Router } from '@angular/router';
+import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AuthStore } from '../auth/auth.store';
-import { isApiErrorResponse } from '../models/api.models';
+import { isApiErrorResponse } from '@core/models/api.models';
 
 export interface SseRawEvent {
   readonly event: string;
   readonly data: string;
 }
 
+export class SseHttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string
+  ) {
+    super(message);
+    this.name = 'SseHttpError';
+  }
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class SseClient {
-  private readonly authStore = inject(AuthStore);
-  private readonly router = inject(Router);
-
-  postStream<TBody>(url: string, body: TBody): Observable<SseRawEvent> {
+  postStream<TBody>(
+    url: string,
+    body: TBody,
+    extraHeaders?: Record<string, string>
+  ): Observable<SseRawEvent> {
     return new Observable<SseRawEvent>((subscriber) => {
       const controller = new AbortController();
-      const token = this.authStore.getToken();
 
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
+        ...extraHeaders,
       };
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
 
       const execute = async (): Promise<void> => {
         try {
@@ -38,14 +44,9 @@ export class SseClient {
             signal: controller.signal,
           });
 
-          if (response.status === 401) {
-            this.authStore.handleSessionExpired(this.router.url);
-            subscriber.error(new Error('Your session has expired. Please sign in again.'));
-            return;
-          }
-
           if (!response.ok) {
-            subscriber.error(new Error(await this.extractFetchError(response)));
+            const message = await this.extractFetchError(response);
+            subscriber.error(new SseHttpError(response.status, message));
             return;
           }
 

@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '@core/config/api.config';
+import { SseClient, SseRawEvent } from './sse-client.service';
 
 export type QueryParams = Record<string, string | number | boolean | null | undefined>;
 
@@ -11,6 +12,7 @@ export type QueryParams = Record<string, string | number | boolean | null | unde
 export class HttpService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);
+  private readonly sseClient = inject(SseClient);
 
   get<TResponse>(endpoint: string, params?: QueryParams): Observable<TResponse> {
     return this.http.get<TResponse>(this.buildUrl(endpoint), {
@@ -52,6 +54,14 @@ export class HttpService {
     return this.http.delete<TResponse>(this.buildUrl(endpoint), {
       params: this.buildParams(params),
     });
+  }
+
+  postStream<TBody = unknown>(
+    endpoint: string,
+    body: TBody,
+    headers?: Record<string, string>
+  ): Observable<SseRawEvent> {
+    return this.sseClient.postStream(this.buildUrl(endpoint), body, headers);
   }
 
   buildUrl(endpoint: string): string {

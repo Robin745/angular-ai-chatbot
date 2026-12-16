@@ -4,40 +4,43 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { AUTH_USERNAME_KEY, AuthStore } from '@core/auth/auth.store';
 import { HttpService } from '@core/http/http.service';
-import { SseClient } from '@core/http/sse-client.service';
+import { SseHttpError } from '@core/http/sse-client.service';
 import { ChatStore } from './chat.store';
 
 describe('ChatStore', () => {
   let store: ChatStore;
-  let apiMock: {
+  let httpMock: {
     get: ReturnType<typeof vi.fn>;
     post: ReturnType<typeof vi.fn>;
-    buildUrl: ReturnType<typeof vi.fn>;
-  };
-  let sseMock: {
     postStream: ReturnType<typeof vi.fn>;
+  };
+  let authStoreMock: {
+    username: () => string | null;
+    getToken: () => string | null;
+    handleSessionExpired: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     window.localStorage.clear();
     window.localStorage.setItem(AUTH_USERNAME_KEY, 'candidate-unit');
 
-    apiMock = {
+    httpMock = {
       get: vi.fn().mockReturnValue(of([])),
       post: vi.fn(),
-      buildUrl: vi.fn((ep: string) => `https://api.test${ep}`),
-    };
-    sseMock = {
       postStream: vi.fn(),
+    };
+    authStoreMock = {
+      username: () => 'candidate-unit',
+      getToken: () => 'test-token',
+      handleSessionExpired: vi.fn(),
     };
 
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         ChatStore,
-        { provide: HttpService, useValue: apiMock },
-        { provide: SseClient, useValue: sseMock },
-        { provide: AuthStore, useValue: { username: () => 'candidate-unit' } },
+        { provide: HttpService, useValue: httpMock },
+        { provide: AuthStore, useValue: authStoreMock },
       ],
     });
 
@@ -45,7 +48,7 @@ describe('ChatStore', () => {
   });
 
   it('assembles streamed tokens into a single bot message and replaces its id on done', () => {
-    sseMock.postStream.mockReturnValue(
+    httpMock.postStream.mockReturnValue(
       of(
         { event: 'token', data: JSON.stringify({ token: 'Hello ' }) },
         { event: 'token', data: JSON.stringify({ token: 'world!' }) },
@@ -67,14 +70,14 @@ describe('ChatStore', () => {
 
   it('retries a failed message without duplicating the user bubble', () => {
     store.toggleStreamingMode(); // switch to standard POST /api/chat
-    apiMock.post.mockReturnValueOnce(throwError(() => new Error('Simulated 500')));
+    httpMock.post.mockReturnValueOnce(throwError(() => new Error('Simulated 500')));
 
     store.sendMessage('Test retry');
     expect(store.messages().length).toBe(1);
     expect(store.messages()[0].status).toBe('failed');
     expect(store.sendError()).toBe('Simulated 500');
 
-    apiMock.post.mockReturnValueOnce(of({ reply: 'Recovered reply' }));
+    httpMock.post.mockReturnValueOnce(of({ reply: 'Recovered reply' }));
     store.retryMessage(store.messages()[0].id);
 
     const msgs = store.messages();
@@ -85,7 +88,7 @@ describe('ChatStore', () => {
   });
 
   it('keeps partial text as cut status when streaming fails mid-reply and retries in the same bubble', () => {
-    sseMock.postStream.mockReturnValueOnce(
+    httpMock.postStream.mockReturnValueOnce(
       new Observable((subscriber) => {
         subscriber.next({ event: 'token', data: JSON.stringify({ token: 'Here is a partial ' }) });
         subscriber.error(new Error('Stream interrupted'));
@@ -100,7 +103,7 @@ describe('ChatStore', () => {
     expect(cutMsgs[1].content).toBe('Here is a partial ');
     expect(cutMsgs[1].status).toBe('cut');
 
-    sseMock.postStream.mockReturnValueOnce(
+    httpMock.postStream.mockReturnValueOnce(
       of(
         { event: 'token', data: JSON.stringify({ token: 'Full ' }) },
         { event: 'token', data: JSON.stringify({ token: 'summary.' }) },
@@ -117,11 +120,22 @@ describe('ChatStore', () => {
     expect(finalMsgs[1].status).toBeUndefined();
   });
 
+  it('triggers session expiry handling when SSE stream returns 401', () => {
+    httpMock.postStream.mockReturnValueOnce(
+      throwError(() => new SseHttpError(401, 'Token expired'))
+    );
+
+    store.sendMessage('5th message');
+
+    expect(authStoreMock.handleSessionExpired).toHaveBeenCalledTimes(1);
+    expect(store.sending()).toBe(false);
+  });
+
   it('cancels previous in-flight history request when loadHistory() is called again', () => {
     const first$ = new Subject<unknown[]>();
     const second$ = new Subject<unknown[]>();
 
-    apiMock.get.mockReturnValueOnce(first$).mockReturnValueOnce(second$);
+    httpMock.get.mockReturnValueOnce(first$).mockReturnValueOnce(second$);
 
     store.loadHistory();
     expect(first$.observed).toBe(true);
