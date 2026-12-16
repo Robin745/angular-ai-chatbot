@@ -5,7 +5,6 @@ import {
   ElementRef,
   inject,
   OnInit,
-  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -36,7 +35,6 @@ import { TypingIndicatorComponent } from './components/typing-indicator.componen
 export class ChatComponent implements OnInit {
   private readonly router = inject(Router);
   protected readonly store = inject(ChatStore);
-  readonly closeChat = output<void>();
 
   private readonly messageList = viewChild<ElementRef<HTMLDivElement>>('messageList');
   private readonly chatTitle = viewChild<ElementRef<HTMLHeadingElement>>('chatTitle');
@@ -64,13 +62,14 @@ export class ChatComponent implements OnInit {
   ];
 
   private wasSending = false;
+  private stickToBottom = true;
 
   constructor() {
     effect(() => {
       this.store.messages();
       const sending = this.store.sending();
 
-      this.scrollToBottomIfNearEnd();
+      this.scrollToBottomIfPinned();
 
       if (this.wasSending && !sending && !this.store.sendError()) {
         this.focusComposerIfDesktop();
@@ -85,12 +84,16 @@ export class ChatComponent implements OnInit {
   }
 
   protected onClose(): void {
-    this.closeChat.emit();
     void this.router.navigate(['/dashboard']);
   }
 
+  protected onSend(text: string): void {
+    this.stickToBottom = true;
+    this.store.sendMessage(text);
+  }
+
   protected onScroll(): void {
-    this.updateLatestButtonVisibility();
+    this.updateScrollState();
   }
 
   protected jumpToLatest(): void {
@@ -98,6 +101,7 @@ export class ChatComponent implements OnInit {
     if (!el) {
       return;
     }
+    this.stickToBottom = true;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollTo({ top: el.scrollHeight, behavior: reduced ? 'auto' : 'smooth' });
     this.showLatestButton.set(false);
@@ -105,28 +109,32 @@ export class ChatComponent implements OnInit {
   }
 
   protected onStarterPrompt(prompt: string): void {
-    this.store.sendMessage(prompt);
+    this.onSend(prompt);
     this.focusComposerIfDesktop();
   }
 
-  private scrollToBottomIfNearEnd(): void {
+  private scrollToBottomIfPinned(): void {
     requestAnimationFrame(() => {
       const el = this.messageList()?.nativeElement;
       if (!el) {
         return;
       }
-      el.scrollTop = el.scrollHeight;
-      this.updateLatestButtonVisibility();
+      if (this.stickToBottom) {
+        el.scrollTop = el.scrollHeight;
+      }
+      this.updateScrollState();
     });
   }
 
-  private updateLatestButtonVisibility(): void {
+  private updateScrollState(): void {
     const el = this.messageList()?.nativeElement;
     if (!el || this.store.messages().length === 0) {
+      this.stickToBottom = true;
       this.showLatestButton.set(false);
       return;
     }
     const nearEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    this.stickToBottom = nearEnd;
     this.showLatestButton.set(!nearEnd);
   }
 

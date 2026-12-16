@@ -86,7 +86,7 @@
     [busy]="store.sending()"
     [disabled]="store.loadingHistory()"
     [showLatest]="showLatestButton()"
-    (send)="store.sendMessage($event)"
+    (send)="onSend($event)"
     (jumpLatest)="jumpToLatest()"
   />
 </section>
