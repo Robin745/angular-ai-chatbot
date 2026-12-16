@@ -34,6 +34,6 @@
   </div>
 
   <div id="chat-drawer" class="chat-slot" [hidden]="!chatOpen()">
-    <router-outlet />
+    <router-outlet (activate)="onChatActivate()" (deactivate)="onChatDeactivate()" />
   </div>
 </div>

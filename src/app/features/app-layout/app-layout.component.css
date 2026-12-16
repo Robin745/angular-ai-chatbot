@@ -35,6 +35,7 @@
 
 .main-bar nav {
   display: flex;
+  flex-shrink: 0;
   gap: var(--s5);
 }
 
@@ -51,11 +52,16 @@
 
 @container main (max-width: 560px) {
   .main-bar {
-    gap: var(--s4);
+    gap: var(--s3);
+    padding-inline: var(--s4);
   }
 
   .main-bar nav {
-    gap: var(--s4);
+    gap: var(--s3);
+  }
+
+  .main-bar .bar-end {
+    gap: var(--s2);
   }
 }
 
