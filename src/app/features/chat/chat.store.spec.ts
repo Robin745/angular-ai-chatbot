@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { AUTH_USERNAME_KEY, AuthStore } from '@core/auth/auth.store';
 import { HttpService } from '@core/http/http.service';
@@ -71,11 +71,11 @@ describe('ChatStore', () => {
 
     store.sendMessage('Test retry');
     expect(store.messages().length).toBe(1);
+    expect(store.messages()[0].status).toBe('failed');
     expect(store.sendError()).toBe('Simulated 500');
-    expect(store.failedMessage()).toBe('Test retry');
 
     apiMock.post.mockReturnValueOnce(of({ reply: 'Recovered reply' }));
-    store.retryFailedMessage();
+    store.retryMessage(store.messages()[0].id);
 
     const msgs = store.messages();
     expect(msgs.length).toBe(2);
@@ -115,5 +115,19 @@ describe('ChatStore', () => {
     expect(finalMsgs[1].id).toBe('recovered-bot-1');
     expect(finalMsgs[1].content).toBe('Full summary.');
     expect(finalMsgs[1].status).toBeUndefined();
+  });
+
+  it('cancels previous in-flight history request when loadHistory() is called again', () => {
+    const first$ = new Subject<unknown[]>();
+    const second$ = new Subject<unknown[]>();
+
+    apiMock.get.mockReturnValueOnce(first$).mockReturnValueOnce(second$);
+
+    store.loadHistory();
+    expect(first$.observed).toBe(true);
+
+    store.loadHistory();
+    expect(first$.observed).toBe(false);
+    expect(second$.observed).toBe(true);
   });
 });

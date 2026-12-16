@@ -1,6 +1,5 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter, map, Observable } from 'rxjs';
+import { filter, map, Observable, Subscription } from 'rxjs';
 import { AuthStore } from '@core/auth/auth.store';
 import { ApiEndpoint } from '@core/config/endpoints';
 import { HttpService } from '@core/http/http.service';
@@ -19,6 +18,10 @@ import { extractErrorMessage } from '@core/utils/error.util';
 
 const CHAT_CACHE_PREFIX = 'aria_chat_history_';
 
+type ReplyTarget =
+  | { readonly mode: 'new'; readonly userMessageId: string }
+  | { readonly mode: 'retry-cut'; readonly botMessageId: string; readonly previousContent: string };
+
 @Injectable()
 export class ChatStore {
   private readonly http = inject(HttpService);
@@ -27,6 +30,9 @@ export class ChatStore {
   private readonly storage = inject(StorageService);
   private readonly destroyRef = inject(DestroyRef);
 
+  private historySub: Subscription | null = null;
+  private replySub: Subscription | null = null;
+
   private readonly messagesSignal = signal<ChatMessage[]>([]);
   private readonly loadingHistorySignal = signal(true);
   private readonly historyErrorSignal = signal<string | null>(null);
@@ -34,7 +40,6 @@ export class ChatStore {
   private readonly streamingMessageIdSignal = signal<string | null>(null);
   private readonly useStreamingSignal = signal(true);
   private readonly sendErrorSignal = signal<string | null>(null);
-  private readonly failedMessageIdSignal = signal<string | null>(null);
 
   readonly messages = this.messagesSignal.asReadonly();
   readonly loadingHistory = this.loadingHistorySignal.asReadonly();
@@ -44,21 +49,19 @@ export class ChatStore {
   readonly useStreaming = this.useStreamingSignal.asReadonly();
   readonly sendError = this.sendErrorSignal.asReadonly();
 
-  readonly failedMessage = computed(() => {
-    const failedId = this.failedMessageIdSignal();
-    if (!failedId) {
-      return null;
-    }
-    return this.messagesSignal().find((m) => m.id === failedId)?.content ?? null;
-  });
-
   readonly showTypingIndicator = computed(() => {
     if (!this.sendingSignal() || this.streamingMessageIdSignal() !== null) {
       return false;
     }
-    // Hide the standalone typing bubble when an existing bot bubble is showing inline retrying dots
     return !this.messagesSignal().some((m) => m.retrying);
   });
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.historySub?.unsubscribe();
+      this.replySub?.unsubscribe();
+    });
+  }
 
   init(): void {
     const cached = this.loadCachedMessages();
@@ -70,25 +73,27 @@ export class ChatStore {
   }
 
   loadHistory(): void {
+    this.historySub?.unsubscribe();
     if (this.messagesSignal().length === 0) {
       this.loadingHistorySignal.set(true);
     }
     this.historyErrorSignal.set(null);
 
-    this.http
-      .get<ChatMessage[]>(ApiEndpoint.MESSAGES)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (serverMessages) => {
+    this.historySub = this.http.get<ChatMessage[]>(ApiEndpoint.MESSAGES).subscribe({
+      next: (serverMessages) => {
+        if (!this.sendingSignal()) {
           this.messagesSignal.set(serverMessages);
           this.persistMessages(serverMessages);
-          this.loadingHistorySignal.set(false);
-        },
-        error: (err: unknown) => {
+        }
+        this.loadingHistorySignal.set(false);
+      },
+      error: (err: unknown) => {
+        if (this.messagesSignal().length === 0) {
           this.historyErrorSignal.set(extractErrorMessage(err, 'Failed to load chat history.'));
-          this.loadingHistorySignal.set(false);
-        },
-      });
+        }
+        this.loadingHistorySignal.set(false);
+      },
+    });
   }
 
   toggleStreamingMode(): void {
@@ -105,7 +110,6 @@ export class ChatStore {
     }
 
     this.sendErrorSignal.set(null);
-    this.failedMessageIdSignal.set(null);
 
     const userMsg: ChatMessage = {
       id: this.createLocalId('user'),
@@ -115,7 +119,7 @@ export class ChatStore {
     };
 
     this.appendMessage(userMsg);
-    this.dispatch(userMsg.id, text);
+    this.dispatchReply({ mode: 'new', userMessageId: userMsg.id }, text);
   }
 
   retryMessage(messageId: string): void {
@@ -128,255 +132,172 @@ export class ChatStore {
     }
 
     if (target.role === 'bot' && target.status === 'cut') {
-      this.retryCutReply(target);
+      const prompt = target.promptText ?? this.findPrecedingUserPrompt(target.id);
+      if (!prompt) {
+        return;
+      }
+
+      const previousContent = target.content;
+      this.sendErrorSignal.set(null);
+      this.updateMessage(target.id, (msg) => ({
+        id: msg.id,
+        role: 'bot',
+        content: '',
+        timestamp: new Date().toISOString(),
+        promptText: prompt,
+        retrying: true,
+      }));
+      this.dispatchReply({ mode: 'retry-cut', botMessageId: target.id, previousContent }, prompt);
       return;
     }
 
     this.sendErrorSignal.set(null);
-    this.failedMessageIdSignal.set(null);
-
-    this.messagesSignal.update((list) =>
-      list.map((msg) =>
-        msg.id === messageId
-          ? { id: msg.id, role: msg.role, content: msg.content, timestamp: new Date().toISOString() }
-          : msg
-      )
-    );
-
-    this.dispatch(messageId, target.content);
+    this.updateMessage(messageId, (msg) => ({
+      id: msg.id,
+      role: msg.role,
+      content: msg.content,
+      timestamp: new Date().toISOString(),
+    }));
+    this.dispatchReply({ mode: 'new', userMessageId: messageId }, target.content);
   }
 
-  retryFailedMessage(): void {
-    const failedId = this.failedMessageIdSignal();
-    if (failedId) {
-      this.retryMessage(failedId);
-    }
-  }
-
-  private retryCutReply(botMsg: ChatMessage): void {
-    const prompt = botMsg.promptText ?? this.findPrecedingUserPrompt(botMsg.id);
-    if (!prompt) {
-      return;
-    }
-
-    this.sendErrorSignal.set(null);
-    this.sendingSignal.set(true);
-    this.streamingMessageIdSignal.set(null);
-
-    // Clear cut status and show inline "Aria is answering" inside the same bubble
-    this.messagesSignal.update((list) =>
-      list.map((msg) =>
-        msg.id === botMsg.id
-          ? {
-              id: msg.id,
-              role: 'bot',
-              content: '',
-              timestamp: new Date().toISOString(),
-              promptText: prompt,
-              retrying: true,
-            }
-          : msg
-      )
-    );
-
-    if (this.useStreamingSignal()) {
-      this.streamIntoExistingBubble(botMsg.id, prompt);
-    } else {
-      this.http
-        .post<ChatResponse, ChatRequest>(ApiEndpoint.CHAT, { message: prompt })
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: (response) => {
-            this.messagesSignal.update((list) => {
-              const updated = list.map((msg) =>
-                msg.id === botMsg.id
-                  ? {
-                      id: msg.id,
-                      role: 'bot' as const,
-                      content: response.reply,
-                      timestamp: new Date().toISOString(),
-                    }
-                  : msg
-              );
-              this.persistMessages(updated);
-              return updated;
-            });
-            this.sendingSignal.set(false);
-          },
-          error: (err: unknown) => {
-            this.markReplyCut(botMsg.id, prompt, extractErrorMessage(err, 'The reply was cut off.'));
-          },
-        });
-    }
-  }
-
-  private dispatch(userMessageId: string, text: string): void {
+  private dispatchReply(target: ReplyTarget, prompt: string): void {
+    this.replySub?.unsubscribe();
     this.sendingSignal.set(true);
     this.streamingMessageIdSignal.set(null);
 
     if (this.useStreamingSignal()) {
-      this.sendWithStream(userMessageId, text);
+      this.runStreamReply(target, prompt);
     } else {
-      this.sendStandard(userMessageId, text);
+      this.runStandardReply(target, prompt);
     }
   }
 
-  private sendStandard(userMessageId: string, text: string): void {
-    this.http
-      .post<ChatResponse, ChatRequest>(ApiEndpoint.CHAT, { message: text })
-      .pipe(takeUntilDestroyed(this.destroyRef))
+  private runStandardReply(target: ReplyTarget, prompt: string): void {
+    this.replySub = this.http
+      .post<ChatResponse, ChatRequest>(ApiEndpoint.CHAT, { message: prompt })
       .subscribe({
         next: (response) => {
-          this.appendMessage({
-            id: this.createLocalId('bot'),
-            role: 'bot',
-            content: response.reply,
-            timestamp: new Date().toISOString(),
-          });
-          this.sendingSignal.set(false);
-        },
-        error: (err: unknown) => {
-          this.markMessageFailed(
-            userMessageId,
-            extractErrorMessage(err, 'The connection dropped.')
-          );
-        },
-      });
-  }
-
-  private sendWithStream(userMessageId: string, text: string): void {
-    let activeBotId: string | null = null;
-
-    this.streamChatEvents(text)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (event) => {
-          if (event.type === 'token') {
-            if (!activeBotId) {
-              activeBotId = this.createLocalId('bot-stream');
-              this.streamingMessageIdSignal.set(activeBotId);
-              this.appendMessage({
-                id: activeBotId,
-                role: 'bot',
-                content: event.token,
-                timestamp: new Date().toISOString(),
-                promptText: text,
-              });
-            } else {
-              const targetId = activeBotId;
-              this.messagesSignal.update((list) =>
-                list.map((msg) =>
-                  msg.id === targetId ? { ...msg, content: msg.content + event.token } : msg
-                )
-              );
-            }
-          } else if (event.type === 'done' && activeBotId) {
-            const targetId = activeBotId;
-            this.messagesSignal.update((list) => {
-              const updated = list.map((msg) =>
-                msg.id === targetId
-                  ? { id: event.id, role: 'bot' as const, content: msg.content, timestamp: msg.timestamp }
-                  : msg
-              );
-              this.persistMessages(updated);
-              return updated;
-            });
-          }
-        },
-        error: (err: unknown) => {
-          this.streamingMessageIdSignal.set(null);
-          if (activeBotId) {
-            // Keep partial text and mark it as cut off so user can retry in the same bubble
-            this.markReplyCut(
-              activeBotId,
-              text,
-              extractErrorMessage(err, 'The reply was cut off.')
-            );
+          if (target.mode === 'retry-cut') {
+            this.updateMessage(target.botMessageId, (msg) => ({
+              id: msg.id,
+              role: 'bot',
+              content: response.reply,
+              timestamp: new Date().toISOString(),
+            }));
+            this.persistMessages(this.messagesSignal());
           } else {
-            this.markMessageFailed(
-              userMessageId,
-              extractErrorMessage(err, 'The connection dropped.')
-            );
-          }
-        },
-        complete: () => {
-          this.persistMessages(this.messagesSignal());
-          this.streamingMessageIdSignal.set(null);
-          this.sendingSignal.set(false);
-        },
-      });
-  }
-
-  private streamIntoExistingBubble(botMessageId: string, prompt: string): void {
-    let receivedAnyToken = false;
-
-    this.streamChatEvents(prompt)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (event) => {
-          if (event.type === 'token') {
-            if (!receivedAnyToken) {
-              receivedAnyToken = true;
-              this.streamingMessageIdSignal.set(botMessageId);
-            }
-            this.messagesSignal.update((list) =>
-              list.map((msg) =>
-                msg.id === botMessageId
-                  ? { ...msg, content: msg.content + event.token, retrying: false }
-                  : msg
-              )
-            );
-          } else if (event.type === 'done') {
-            this.messagesSignal.update((list) => {
-              const updated = list.map((msg) =>
-                msg.id === botMessageId
-                  ? { id: event.id, role: 'bot' as const, content: msg.content, timestamp: msg.timestamp }
-                  : msg
-              );
-              this.persistMessages(updated);
-              return updated;
+            this.appendMessage({
+              id: this.createLocalId('bot'),
+              role: 'bot',
+              content: response.reply,
+              timestamp: new Date().toISOString(),
             });
           }
+          this.sendingSignal.set(false);
         },
         error: (err: unknown) => {
-          this.streamingMessageIdSignal.set(null);
-          this.markReplyCut(
-            botMessageId,
-            prompt,
-            extractErrorMessage(err, 'The reply was cut off.')
-          );
-        },
-        complete: () => {
-          this.persistMessages(this.messagesSignal());
-          this.streamingMessageIdSignal.set(null);
-          this.sendingSignal.set(false);
+          this.handleReplyError(target, null, prompt, err);
         },
       });
   }
 
-  private markMessageFailed(userMessageId: string, reason: string): void {
-    this.sendingSignal.set(false);
-    this.failedMessageIdSignal.set(userMessageId);
-    this.sendErrorSignal.set(reason);
-    this.messagesSignal.update((list) =>
-      list.map((msg) =>
-        msg.id === userMessageId
-          ? { ...msg, status: 'failed' as const, errorReason: reason }
-          : msg
-      )
-    );
+  private runStreamReply(target: ReplyTarget, prompt: string): void {
+    let activeBotId: string | null = target.mode === 'retry-cut' ? target.botMessageId : null;
+    let receivedToken = false;
+
+    this.replySub = this.streamChatEvents(prompt).subscribe({
+      next: (event) => {
+        if (event.type === 'token') {
+          if (!activeBotId) {
+            activeBotId = this.createLocalId('bot-stream');
+            this.appendMessage({
+              id: activeBotId,
+              role: 'bot',
+              content: event.token,
+              timestamp: new Date().toISOString(),
+              promptText: prompt,
+            });
+          } else {
+            this.updateMessage(activeBotId, (msg) => ({
+              ...msg,
+              content: msg.content + event.token,
+              retrying: false,
+            }));
+          }
+
+          if (!receivedToken) {
+            receivedToken = true;
+            this.streamingMessageIdSignal.set(activeBotId);
+          }
+        } else if (event.type === 'done' && activeBotId) {
+          this.updateMessage(activeBotId, (msg) => ({
+            id: event.id,
+            role: 'bot',
+            content: msg.content,
+            timestamp: msg.timestamp,
+          }));
+          this.persistMessages(this.messagesSignal());
+        }
+      },
+      error: (err: unknown) => {
+        this.streamingMessageIdSignal.set(null);
+        this.handleReplyError(target, activeBotId, prompt, err);
+      },
+      complete: () => {
+        this.streamingMessageIdSignal.set(null);
+        if (!receivedToken) {
+          this.handleReplyError(target, activeBotId, prompt, new Error('The connection dropped.'));
+          return;
+        }
+        this.persistMessages(this.messagesSignal());
+        this.sendingSignal.set(false);
+      },
+    });
   }
 
-  private markReplyCut(botMessageId: string, prompt: string, reason: string): void {
+  private handleReplyError(
+    target: ReplyTarget,
+    activeBotId: string | null,
+    prompt: string,
+    err: unknown
+  ): void {
     this.sendingSignal.set(false);
+
+    if (activeBotId || target.mode === 'retry-cut') {
+      const botId = activeBotId ?? (target.mode === 'retry-cut' ? target.botMessageId : '');
+      const fallbackContent = target.mode === 'retry-cut' ? target.previousContent : '';
+      const reason = extractErrorMessage(err, 'The reply was cut off.');
+      this.sendErrorSignal.set(reason);
+      this.updateMessage(botId, (msg) => ({
+        ...msg,
+        content: msg.content || fallbackContent,
+        status: 'cut',
+        promptText: prompt,
+        retrying: false,
+      }));
+      return;
+    }
+
+    const reason = extractErrorMessage(err, 'The connection dropped.');
     this.sendErrorSignal.set(reason);
-    this.messagesSignal.update((list) =>
-      list.map((msg) =>
-        msg.id === botMessageId
-          ? { ...msg, status: 'cut' as const, promptText: prompt, retrying: false }
-          : msg
-      )
-    );
+    this.updateMessage(target.userMessageId, (msg) => ({
+      ...msg,
+      status: 'failed',
+      errorReason: reason,
+    }));
+  }
+
+  private updateMessage(id: string, updater: (msg: ChatMessage) => ChatMessage): void {
+    this.messagesSignal.update((list) => list.map((msg) => (msg.id === id ? updater(msg) : msg)));
+  }
+
+  private appendMessage(message: ChatMessage): void {
+    this.messagesSignal.update((list) => {
+      const next = [...list, message];
+      this.persistMessages(next);
+      return next;
+    });
   }
 
   private findPrecedingUserPrompt(botMessageId: string): string | null {
@@ -388,14 +309,6 @@ export class ChatStore {
       }
     }
     return null;
-  }
-
-  private appendMessage(message: ChatMessage): void {
-    this.messagesSignal.update((list) => {
-      const next = [...list, message];
-      this.persistMessages(next);
-      return next;
-    });
   }
 
   private getCacheKey(): string | null {
