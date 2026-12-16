@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { isApiErrorResponse } from '@core/models/api.models';
+import { isApiErrorResponse } from '@core/utils/utils';
 
 export interface SseRawEvent {
   readonly event: string;

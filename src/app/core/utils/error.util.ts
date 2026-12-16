@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { isApiErrorResponse } from '../models/api.models';
+import { isApiErrorResponse } from './utils';
 
 export function extractErrorMessage(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
   if (err instanceof HttpErrorResponse) {

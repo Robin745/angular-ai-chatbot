@@ -10,12 +10,12 @@ import {
   ChatRequest,
   ChatResponse,
   ChatStreamEvent,
-  isChatMessage,
   StreamDonePayload,
   StreamTokenPayload,
 } from '@core/models/api.models';
 import { StorageService } from '@core/storage/storage.service';
 import { extractErrorMessage } from '@core/utils/error.util';
+import { isChatMessage } from '@core/utils/utils';
 
 const CHAT_CACHE_PREFIX = 'aria_chat_history_';
 
