@@ -56,7 +56,19 @@ export class ChatComposerComponent {
     this.draft.set('');
     this.resetHeight();
     this.send.emit(text);
-    this.focus();
+
+    if (this.isTouchOrMobile()) {
+      this.inputRef()?.nativeElement.blur();
+    } else {
+      this.focus();
+    }
+  }
+
+  private isTouchOrMobile(): boolean {
+    if (typeof window === 'undefined') {
+      return false;
+    }
+    return window.innerWidth < 700 || Boolean(window.matchMedia?.('(pointer: coarse)').matches);
   }
 
   private autoResize(): void {

@@ -131,17 +131,24 @@ export class ChatComponent implements OnInit {
 
   private focusInitialTarget(): void {
     requestAnimationFrame(() => {
-      if (typeof window !== 'undefined' && window.innerWidth < 700) {
-        this.chatTitle()?.nativeElement.focus({ preventScroll: true });
-      } else {
+      if (this.isDesktopPointer()) {
         this.composer()?.focus();
+      } else {
+        this.chatTitle()?.nativeElement.focus({ preventScroll: true });
       }
     });
   }
 
   private focusComposerIfDesktop(): void {
-    if (typeof window !== 'undefined' && window.innerWidth >= 700) {
+    if (this.isDesktopPointer()) {
       this.composer()?.focus();
     }
+  }
+
+  private isDesktopPointer(): boolean {
+    if (typeof window === 'undefined') {
+      return false;
+    }
+    return window.innerWidth >= 700 && !window.matchMedia?.('(pointer: coarse)').matches;
   }
 }
